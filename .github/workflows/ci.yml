@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Lint, typecheck, tests y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: cuadre
+          POSTGRES_PASSWORD: cuadre
+          POSTGRES_DB: cuadre_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cuadre -d cuadre_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://cuadre:cuadre@localhost:5432/cuadre_test
+      JWT_SECRET: secreto-de-ci-para-access-tokens-0123456789
+      JWT_REFRESH_SECRET: secreto-de-ci-para-refresh-tokens-0123456789
+      TZ: America/Santo_Domingo
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Formato
+        run: pnpm format:check
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Tests unitarios
+        run: pnpm test
+
+      - name: Migraciones
+        run: pnpm --filter @cuadre/api exec prisma migrate deploy
+
+      - name: Tests e2e (api)
+        run: pnpm --filter @cuadre/api test:e2e
+
+      - name: Build
+        run: pnpm build

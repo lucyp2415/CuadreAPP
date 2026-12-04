@@ -17,18 +17,34 @@ POS para pequeños negocios de República Dominicana (colmados, salones, ferrete
 
 ```bash
 pnpm install                 # instalar todo
-pnpm db:up                   # PostgreSQL de desarrollo (docker compose)
-pnpm dev                     # web (Vite) + api (Nest) en paralelo
-pnpm lint                    # ESLint en todo el monorepo
-pnpm format                  # Prettier
+pnpm db:up                   # PostgreSQL de desarrollo: Docker si hay; si no, PostgreSQL portable (scripts/db.mjs)
+pnpm db:down | db:status
+pnpm dev                     # shared (watch) + api (Nest) + web (Vite) en paralelo
+pnpm lint                    # ESLint en todo el monorepo (incluye la regla que prohíbe la paleta de Tailwind)
+pnpm format | format:check   # Prettier
 pnpm typecheck               # tsc --noEmit en cada paquete
-pnpm test                    # tests de todos los paquetes
-pnpm --filter @cuadre/api test:e2e
-pnpm --filter @cuadre/api exec prisma migrate dev
-pnpm --filter @cuadre/api exec prisma db seed
+pnpm test                    # unitarios de todos los paquetes
+pnpm test:e2e                # e2e de la api (necesita PostgreSQL)
+pnpm build
+pnpm --filter @cuadre/api db:migrate       # prisma migrate dev
+pnpm --filter @cuadre/web logos            # regenera los SVG de public/
 ```
 
+Primera vez: copia `apps/api/.env.example` → `apps/api/.env` y `apps/web/.env.example` → `apps/web/.env`.
+
 Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo de componentes), API `http://localhost:3000/api/health`, Swagger `http://localhost:3000/api/docs`.
+
+## Notas técnicas (decididas en la Fase 0)
+
+- **TypeScript ~6.0**: typescript-eslint aún no soporta TS 7.
+- **Prisma 7.10.1** (fijado): generador `prisma-client` → `apps/api/src/generated/prisma` (ignorado en git; se crea con `prisma generate`, que corre antes de dev/typecheck/test). Conexión con `@prisma/adapter-pg`; configuración en `apps/api/prisma.config.ts`.
+- **NestJS 12 es solo ESM**; la api sigue la plantilla oficial `ts` (app CommonJS + `require(esm)` de Node) y Jest corre con `--experimental-vm-modules`.
+- En los servicios de Nest, las clases inyectadas se importan como valor (no `import type`): ESLint está configurado con `emitDecoratorMetadata` para respetarlo.
+- Errores de la API: lanza `AppException(status, code, mensaje)`; el filtro global traduce el resto al español.
+- `packages/shared` se compila con tsdown (ESM + CJS); web y api lo consumen desde `dist`.
+- Tailwind: `--color-*: initial` desactiva la paleta por defecto; `.light` fuerza el tema claro dentro de una página oscura (solo para `/dev/ui`).
+- pnpm 12: los scripts de instalación permitidos están en `allowBuilds` de `pnpm-workspace.yaml`.
+- Railway: `apps/api/railway.json` y `apps/web/railway.json` (en cada servicio, apunta "Config file path" a su archivo).
 
 ## Reglas que no se negocian
 

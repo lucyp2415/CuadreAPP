@@ -3,6 +3,7 @@
   "private": true,
   "description": "Cuadre — POS para pequeños negocios de República Dominicana. Tu negocio, cuadrado.",
   "type": "module",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24"
   },
@@ -15,6 +16,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm --filter @cuadre/shared build && pnpm -r typecheck",
     "test": "pnpm --filter @cuadre/shared build && pnpm -r test",
+    "test:e2e": "pnpm --filter @cuadre/shared build && pnpm --filter @cuadre/api test:e2e",
     "db:up": "node scripts/db.mjs start",
     "db:down": "node scripts/db.mjs stop",
     "db:status": "node scripts/db.mjs status"
