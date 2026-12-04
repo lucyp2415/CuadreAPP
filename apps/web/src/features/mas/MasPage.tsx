@@ -1,0 +1,34 @@
+import { ChevronRight, Settings } from 'lucide-react';
+import { Link } from 'react-router';
+
+/**
+ * Menú "Más": aquí se suman Clientes y fiado, Caja y Reportes en sus fases.
+ */
+const OPCIONES = [
+  { to: '/ajustes', label: 'Ajustes', detalle: 'Negocio, ITBIS, tema y sesión', icon: Settings },
+];
+
+export function MasPage() {
+  return (
+    <div className="flex flex-col gap-4">
+      <h1 className="text-titulo-1">Más</h1>
+      <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface-raised shadow-card">
+        {OPCIONES.map(({ to, label, detalle, icon: Icono }) => (
+          <li key={to}>
+            <Link
+              to={to}
+              className="flex min-h-16 items-center gap-4 px-4 py-3 hover:bg-surface-sunken"
+            >
+              <Icono size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
+              <span className="flex flex-1 flex-col">
+                <span className="text-cuerpo font-semibold">{label}</span>
+                <span className="text-sm text-ink-muted">{detalle}</span>
+              </span>
+              <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

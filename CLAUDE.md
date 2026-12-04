@@ -46,6 +46,15 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - pnpm 12: los scripts de instalación permitidos están en `allowBuilds` de `pnpm-workspace.yaml`.
 - Railway: `apps/api/railway.json` y `apps/web/railway.json` (en cada servicio, apunta "Config file path" a su archivo).
 
+## Notas técnicas (Fase 1: auth y negocio)
+
+- **Guards globales** (`AuthModule`): `JwtAuthGuard` exige `Authorization: Bearer` en toda ruta salvo `@Publico()`; `RolesGuard` aplica `@Roles('DUENO')`. En los controladores el negocio sale **solo** de `@NegocioActual()`; `@UsuarioActual()` da `{ usuarioId, negocioId, rol }`.
+- **Validación**: `@Body(new ZodValidationPipe(esquema))` con esquemas de `@cuadre/shared` (los mismos del formulario web); `@ApiZodBody(esquema)` los documenta en Swagger. Error: 400 `DATOS_INVALIDOS` con el primer mensaje del esquema.
+- **Contraseñas**: scrypt de Node (`modules/auth/password.ts`), sin dependencias nativas.
+- **Refresh token**: JWT (`JWT_REFRESH_SECRET`, 30 días) cuyo `jti` es una fila de `RefreshToken` con el SHA-256 del token. Rota en cada uso; si llega uno ya usado se revocan todas las sesiones del usuario. Cookie `cuadre_refresh`, httpOnly, `Path=/api/auth`, `SameSite` según `COOKIE_SAMESITE` (`none` fuerza `Secure`). Refresh y logout rechazan `Origin` ajenos a `CORS_ORIGIN` (CSRF).
+- **Web**: access token solo en memoria (`features/auth/sesion.ts`); al abrir la app se restaura con `POST /auth/refresh`. `lib/api.ts` refresca una vez ante un 401 y repite; los refresh se serializan (promesa compartida + Web Locks entre pestañas).
+- **E2E** usan su propia BD (`<db>_test`, ver `apps/api/test/test-db.ts`); el `globalSetup` la crea y le aplica las migraciones.
+
 ## Reglas que no se negocian
 
 - **Dinero en centavos enteros** (`Int`), nunca float. Formato solo en UI: `RD$ 1,250.00`. **El backend recalcula todos los totales** y es la autoridad.
