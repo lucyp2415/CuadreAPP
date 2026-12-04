@@ -1,0 +1,24 @@
+# Solo para desarrollo local: PostgreSQL para la API.
+# `pnpm db:up` lo usa si tienes Docker; si no, usa un PostgreSQL portable (scripts/db.mjs).
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: cuadre-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cuadre
+      POSTGRES_PASSWORD: cuadre
+      POSTGRES_DB: cuadre
+      TZ: UTC
+    ports:
+      - '5432:5432'
+    volumes:
+      - cuadre-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U cuadre -d cuadre']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  cuadre-pgdata:
