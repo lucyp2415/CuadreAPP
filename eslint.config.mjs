@@ -68,7 +68,11 @@ export default tseslint.config(
   // API: Node y decoradores de NestJS (clases vacías de módulo son idiomáticas).
   {
     files: ['apps/api/**/*.ts'],
-    languageOptions: { globals: { ...globals.node, ...globals.jest } },
+    languageOptions: {
+      globals: { ...globals.node, ...globals.jest },
+      // Evita que consistent-type-imports convierta en `import type` las clases que Nest inyecta.
+      parserOptions: { emitDecoratorMetadata: true, experimentalDecorators: true },
+    },
     rules: {
       '@typescript-eslint/no-extraneous-class': ['error', { allowWithDecorator: true }],
     },

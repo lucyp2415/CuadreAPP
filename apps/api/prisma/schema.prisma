@@ -1,0 +1,258 @@
+// Modelo de datos de Cuadre (sección 4 de docs/especificacion.md).
+// Todos los montos son Int en centavos. Todas las fechas se guardan en UTC.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  DUENO
+  CAJERO
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  FIADO
+}
+
+enum EstadoVenta {
+  COMPLETADA
+  ANULADA
+}
+
+enum EstadoCaja {
+  ABIERTA
+  CERRADA
+}
+
+model Negocio {
+  id                    String   @id @default(cuid())
+  nombre                String
+  rnc                   String?
+  telefono              String?
+  direccion             String?
+  preciosIncluyenItbis  Boolean  @default(true)
+  permitirVentaSinStock Boolean  @default(true)
+  creadoEn              DateTime @default(now())
+
+  usuarios     Usuario[]
+  categorias   Categoria[]
+  productos    Producto[]
+  clientes     Cliente[]
+  ventas       Venta[]
+  gastos       Gasto[]
+  abonos       Abono[]
+  sesionesCaja SesionCaja[]
+  auditorias   Auditoria[]
+}
+
+model Usuario {
+  id           String  @id @default(cuid())
+  negocioId    String
+  nombre       String
+  email        String  @unique
+  passwordHash String
+  rol          Rol     @default(DUENO)
+  activo       Boolean @default(true)
+
+  negocio       Negocio        @relation(fields: [negocioId], references: [id])
+  ventas        Venta[]
+  gastos        Gasto[]
+  cajasAbiertas SesionCaja[]   @relation("CajaAbiertaPor")
+  cajasCerradas SesionCaja[]   @relation("CajaCerradaPor")
+  refreshTokens RefreshToken[]
+  auditorias    Auditoria[]
+
+  @@index([negocioId])
+}
+
+model Categoria {
+  id        String @id @default(cuid())
+  negocioId String
+  nombre    String
+
+  negocio   Negocio    @relation(fields: [negocioId], references: [id])
+  productos Producto[]
+
+  @@index([negocioId])
+}
+
+model Producto {
+  id          String  @id @default(cuid())
+  negocioId   String
+  categoriaId String?
+  nombre      String
+  codigo      String? // código de barras o SKU
+  precio      Int // centavos
+  costo       Int? // centavos
+  itbis       Int     @default(0) // 0 o 18
+  existencias Int     @default(0)
+  imagenUrl   String?
+  activo      Boolean @default(true)
+
+  negocio   Negocio     @relation(fields: [negocioId], references: [id])
+  categoria Categoria?  @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  items     VentaItem[]
+
+  @@index([negocioId, nombre])
+  @@index([negocioId, codigo])
+}
+
+model Cliente {
+  id        String  @id @default(cuid())
+  negocioId String
+  nombre    String
+  telefono  String?
+  nota      String?
+
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+  ventas  Venta[]
+  abonos  Abono[]
+
+  @@index([negocioId, nombre])
+}
+
+model Venta {
+  id              String      @id @default(cuid())
+  negocioId       String
+  numero          Int
+  usuarioId       String
+  clienteId       String?
+  sesionCajaId    String?
+  metodoPago      MetodoPago
+  subtotal        Int
+  itbis           Int
+  descuento       Int         @default(0)
+  total           Int
+  recibido        Int? // efectivo entregado
+  devuelta        Int?
+  estado          EstadoVenta @default(COMPLETADA)
+  motivoAnulacion String?
+  creadaEn        DateTime    @default(now())
+
+  negocio    Negocio     @relation(fields: [negocioId], references: [id])
+  usuario    Usuario     @relation(fields: [usuarioId], references: [id])
+  cliente    Cliente?    @relation(fields: [clienteId], references: [id])
+  sesionCaja SesionCaja? @relation(fields: [sesionCajaId], references: [id])
+  items      VentaItem[]
+
+  @@unique([negocioId, numero])
+  @@index([negocioId, creadaEn])
+  @@index([negocioId, clienteId])
+  @@index([sesionCajaId])
+}
+
+model VentaItem {
+  id         String  @id @default(cuid())
+  ventaId    String
+  productoId String?
+  nombre     String // copia del nombre al momento de la venta
+  cantidad   Int
+  precioUnit Int
+  itbis      Int
+  total      Int
+
+  venta    Venta     @relation(fields: [ventaId], references: [id], onDelete: Cascade)
+  producto Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)
+
+  @@index([ventaId])
+  @@index([productoId])
+}
+
+model Gasto {
+  id           String     @id @default(cuid())
+  negocioId    String
+  usuarioId    String
+  sesionCajaId String?
+  concepto     String
+  categoria    String?
+  monto        Int
+  metodoPago   MetodoPago // nunca FIADO (se valida en la API)
+  creadoEn     DateTime   @default(now())
+
+  negocio    Negocio     @relation(fields: [negocioId], references: [id])
+  usuario    Usuario     @relation(fields: [usuarioId], references: [id])
+  sesionCaja SesionCaja? @relation(fields: [sesionCajaId], references: [id])
+
+  @@index([negocioId, creadoEn])
+  @@index([sesionCajaId])
+}
+
+model Abono {
+  id           String     @id @default(cuid())
+  negocioId    String
+  clienteId    String
+  sesionCajaId String?
+  monto        Int
+  metodoPago   MetodoPago // nunca FIADO (se valida en la API)
+  creadoEn     DateTime   @default(now())
+
+  negocio    Negocio     @relation(fields: [negocioId], references: [id])
+  cliente    Cliente     @relation(fields: [clienteId], references: [id])
+  sesionCaja SesionCaja? @relation(fields: [sesionCajaId], references: [id])
+
+  @@index([negocioId, clienteId])
+  @@index([negocioId, creadoEn])
+  @@index([sesionCajaId])
+}
+
+model SesionCaja {
+  id               String     @id @default(cuid())
+  negocioId        String
+  abiertaPorId     String
+  cerradaPorId     String?
+  montoInicial     Int
+  efectivoEsperado Int?
+  efectivoContado  Int?
+  diferencia       Int?
+  estado           EstadoCaja @default(ABIERTA)
+  abiertaEn        DateTime   @default(now())
+  cerradaEn        DateTime?
+
+  negocio    Negocio  @relation(fields: [negocioId], references: [id])
+  abiertaPor Usuario  @relation("CajaAbiertaPor", fields: [abiertaPorId], references: [id])
+  cerradaPor Usuario? @relation("CajaCerradaPor", fields: [cerradaPorId], references: [id])
+  ventas     Venta[]
+  gastos     Gasto[]
+  abonos     Abono[]
+
+  @@index([negocioId, estado])
+  @@index([negocioId, abiertaEn])
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  usuarioId String
+  hash      String
+  expiraEn  DateTime
+  revocado  Boolean  @default(false)
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+}
+
+model Auditoria {
+  id        String   @id @default(cuid())
+  negocioId String
+  usuarioId String
+  accion    String
+  entidad   String
+  entidadId String
+  datos     Json?
+  creadoEn  DateTime @default(now())
+
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@index([negocioId, creadoEn])
+  @@index([negocioId, entidad, entidadId])
+}
