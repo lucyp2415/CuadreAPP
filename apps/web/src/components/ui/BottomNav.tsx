@@ -1,28 +1,6 @@
-import {
-  ArrowLeftRight,
-  Ellipsis,
-  House,
-  type LucideIcon,
-  Package,
-  ShoppingCart,
-} from 'lucide-react';
 import { NavLink } from 'react-router';
 import { cn } from '../../lib/cn';
-
-interface Destino {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-}
-
-/** Navegación inferior en móvil (sección 6): Inicio · Vender · Movimientos · Inventario · Más. */
-const DESTINOS: readonly Destino[] = [
-  { to: '/', label: 'Inicio', icon: House },
-  { to: '/vender', label: 'Vender', icon: ShoppingCart },
-  { to: '/movimientos', label: 'Movimientos', icon: ArrowLeftRight },
-  { to: '/inventario', label: 'Inventario', icon: Package },
-  { to: '/mas', label: 'Más', icon: Ellipsis },
-];
+import { DESTINOS } from './navegacion';
 
 export interface BottomNavProps {
   /** Fija abajo y oculta en ≥1024px (allí va la barra lateral). Desactívalo para mostrarla en línea. */
@@ -30,6 +8,7 @@ export interface BottomNavProps {
   className?: string;
 }
 
+/** Navegación inferior en móvil (sección 6): Inicio · Vender · Movimientos · Inventario · Más. */
 export function BottomNav({ fixed = true, className }: BottomNavProps) {
   return (
     <nav

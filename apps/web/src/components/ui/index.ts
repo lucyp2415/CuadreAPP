@@ -1,4 +1,5 @@
 export { Amount, type AmountProps, type AmountTipo } from './Amount';
+export { Aviso, type AvisoProps } from './Aviso';
 export { Badge, type BadgeProps, type BadgeVariant } from './Badge';
 export { BottomNav, type BottomNavProps } from './BottomNav';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
@@ -8,4 +9,6 @@ export { MoneyInput, type MoneyInputProps } from './MoneyInput';
 export { ProductTile, type ProductTileProps } from './ProductTile';
 export { Receipt, type ReceiptItem, type ReceiptProps } from './Receipt';
 export { Sheet, type SheetProps } from './Sheet';
+export { SideNav, type SideNavProps } from './SideNav';
+export { Switch, type SwitchProps } from './Switch';
 export { ThemeToggle } from './ThemeToggle';

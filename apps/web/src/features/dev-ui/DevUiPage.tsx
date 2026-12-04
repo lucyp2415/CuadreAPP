@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import {
   Amount,
+  Aviso,
   Badge,
   BottomNav,
   Button,
@@ -10,6 +11,8 @@ import {
   ProductTile,
   Receipt,
   Sheet,
+  SideNav,
+  Switch,
   ThemeToggle,
 } from '../../components/ui';
 import { cn } from '../../lib/cn';
@@ -28,6 +31,7 @@ function Catalogo({ tema }: { tema: 'claro' | 'oscuro' }) {
   const [hojaAbierta, setHojaAbierta] = useState(false);
   const [recibido, setRecibido] = useState(100000);
   const [enCarrito, setEnCarrito] = useState(2);
+  const [incluyeItbis, setIncluyeItbis] = useState(true);
 
   return (
     <div className="flex flex-col gap-6">
@@ -146,8 +150,32 @@ function Catalogo({ tema }: { tema: 'claro' | 'oscuro' }) {
         </Sheet>
       </Seccion>
 
+      <Seccion titulo="Aviso">
+        <Aviso tipo="error">El correo o la contraseña no coinciden.</Aviso>
+        <Aviso tipo="exito">Guardamos los datos de tu negocio.</Aviso>
+      </Seccion>
+
+      <Seccion titulo="Switch">
+        <Switch
+          label="Mis precios ya incluyen ITBIS"
+          hint="El ticket separa el ITBIS del precio."
+          checked={incluyeItbis}
+          onChange={setIncluyeItbis}
+        />
+        <Switch
+          label="Vender sin existencias"
+          checked={false}
+          onChange={() => undefined}
+          disabled
+        />
+      </Seccion>
+
       <Seccion titulo="BottomNav">
         <BottomNav fixed={false} className="rounded-md border" />
+      </Seccion>
+
+      <Seccion titulo="SideNav (≥ 1024px)">
+        <SideNav fixed={false} negocio="Colmado Doña Rosa" className="rounded-md border" />
       </Seccion>
     </div>
   );
@@ -161,7 +189,7 @@ export default function DevUiPage() {
           <CuadreSimbolo size={36} title="Cuadre" />
           <div>
             <h1 className="text-titulo-2">Componentes de Cuadre</h1>
-            <p className="text-sm text-ink-muted">Fase 0 · /dev/ui</p>
+            <p className="text-sm text-ink-muted">/dev/ui</p>
           </div>
         </div>
         <ThemeToggle />
