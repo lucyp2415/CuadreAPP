@@ -5,10 +5,12 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Publico } from '../../common/decorators/auth.decorators';
 import { ApiErrorDto, HealthResponseDto, type HealthStatus } from './health.dto';
 import { HealthService } from './health.service';
 
 @ApiTags('Salud')
+@Publico()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}

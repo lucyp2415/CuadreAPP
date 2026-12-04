@@ -9,6 +9,12 @@ export const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, 'debe tener al menos 32 caracteres'),
   /** Orígenes permitidos para CORS, separados por coma. */
   CORS_ORIGIN: z.string().min(1).default('http://localhost:5173'),
+  /**
+   * SameSite de la cookie del refresh token. `lax` sirve cuando web y api comparten sitio
+   * (localhost, o app.midominio.com + api.midominio.com). Con dominios distintos hace falta
+   * `none`, que obliga a `Secure`.
+   */
+  COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   TZ: z.string().default('America/Santo_Domingo'),
 });
 

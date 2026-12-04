@@ -1,22 +1,8 @@
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types';
-import { AppModule } from '../src/app.module';
-import { configureApp } from '../src/app.setup';
-import { PrismaService } from '../src/prisma/prisma.service';
-
-async function crearApp(prismaFalso?: Partial<PrismaService>): Promise<INestApplication<App>> {
-  let builder = Test.createTestingModule({ imports: [AppModule] });
-  if (prismaFalso) builder = builder.overrideProvider(PrismaService).useValue(prismaFalso);
-  const app = (await builder.compile()).createNestApplication<INestApplication<App>>();
-  configureApp(app);
-  await app.init();
-  return app;
-}
+import { type AppDePrueba, crearApp } from './helpers';
 
 describe('GET /api/health (con la base de datos real)', () => {
-  let app: INestApplication<App>;
+  let app: AppDePrueba;
 
   beforeAll(async () => {
     app = await crearApp();
@@ -26,7 +12,7 @@ describe('GET /api/health (con la base de datos real)', () => {
     await app.close();
   });
 
-  it('responde 200 con la base de datos conectada', async () => {
+  it('responde 200 con la base de datos conectada y sin sesión', async () => {
     const res = await request(app.getHttpServer()).get('/api/health').expect(200);
 
     expect(res.body).toMatchObject({ estado: 'ok', baseDeDatos: 'ok' });
@@ -44,15 +30,14 @@ describe('GET /api/health (con la base de datos real)', () => {
 });
 
 describe('GET /api/health (base de datos caída)', () => {
-  let app: INestApplication<App>;
+  let app: AppDePrueba;
 
   beforeAll(async () => {
-    const prismaFalso: Partial<PrismaService> = {
+    app = await crearApp({
       $queryRaw: jest.fn().mockRejectedValue(new Error('ECONNREFUSED')),
       onModuleInit: jest.fn(),
       onModuleDestroy: jest.fn(),
-    };
-    app = await crearApp(prismaFalso);
+    });
   });
 
   afterAll(async () => {

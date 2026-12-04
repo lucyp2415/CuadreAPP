@@ -60,9 +60,7 @@ jobs:
       - name: Tests unitarios
         run: pnpm test
 
-      - name: Migraciones
-        run: pnpm --filter @cuadre/api exec prisma migrate deploy
-
+      # El globalSetup de los e2e aplica las migraciones a cuadre_test.
       - name: Tests e2e (api)
         run: pnpm --filter @cuadre/api test:e2e
 
