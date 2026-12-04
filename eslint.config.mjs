@@ -65,6 +65,11 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // El router no es un módulo de componentes: Fast Refresh no aplica.
+    files: ['apps/web/src/app/router.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
   // API: Node y decoradores de NestJS (clases vacías de módulo son idiomáticas).
   {
     files: ['apps/api/**/*.ts'],

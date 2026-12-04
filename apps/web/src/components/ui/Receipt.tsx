@@ -1,0 +1,123 @@
+import { formatRD, type MetodoPago } from '@cuadre/shared';
+import { cn } from '../../lib/cn';
+import { formatFechaHora } from '../../lib/fechas';
+import { CuadreSimbolo } from './CuadreSimbolo';
+
+export interface ReceiptItem {
+  cantidad: number;
+  nombre: string;
+  /** Importe de la línea en centavos (cantidad × precio). */
+  total: number;
+}
+
+export interface ReceiptProps {
+  negocio: {
+    nombre: string;
+    rnc?: string | null;
+    telefono?: string | null;
+    direccion?: string | null;
+  };
+  numero: number;
+  fecha: Date;
+  items: ReceiptItem[];
+  subtotal: number;
+  itbis: number;
+  descuento?: number;
+  total: number;
+  metodoPago: MetodoPago;
+  /** Efectivo entregado (solo efectivo). */
+  recibido?: number | null;
+  devuelta?: number | null;
+  cliente?: string | null;
+  className?: string;
+}
+
+const METODO: Record<MetodoPago, string> = {
+  EFECTIVO: 'Efectivo',
+  TARJETA: 'Tarjeta',
+  TRANSFERENCIA: 'Transferencia',
+  FIADO: 'Fiado',
+};
+
+function Linea({
+  izquierda,
+  derecha,
+  fuerte,
+}: {
+  izquierda: string;
+  derecha: string;
+  fuerte?: boolean;
+}) {
+  return (
+    <div className={cn('flex justify-between gap-3', fuerte && 'text-cuerpo font-bold')}>
+      <span>{izquierda}</span>
+      <span className="tabular whitespace-nowrap">{derecha}</span>
+    </div>
+  );
+}
+
+const separador = 'my-3 border-t border-dashed border-line-strong';
+
+/** Ticket de venta en tipografía mono (sección 7). Los montos llegan calculados por el backend. */
+export function Receipt({
+  negocio,
+  numero,
+  fecha,
+  items,
+  subtotal,
+  itbis,
+  descuento = 0,
+  total,
+  metodoPago,
+  recibido,
+  devuelta,
+  cliente,
+  className,
+}: ReceiptProps) {
+  return (
+    <article
+      aria-label={`Ticket de la venta #${String(numero).padStart(4, '0')}`}
+      className={cn(
+        'w-full max-w-xs rounded-md border border-line bg-surface-raised p-4 font-mono text-sm text-ink shadow-card',
+        className,
+      )}
+    >
+      <header className="flex flex-col items-center gap-1 text-center">
+        <CuadreSimbolo variant="mono" size={28} />
+        <p className="text-cuerpo font-bold">{negocio.nombre}</p>
+        {negocio.rnc && <p>RNC {negocio.rnc}</p>}
+        {negocio.direccion && <p>{negocio.direccion}</p>}
+        {negocio.telefono && <p>Tel. {negocio.telefono}</p>}
+      </header>
+
+      <div className={separador} />
+      <Linea
+        izquierda={`Venta #${String(numero).padStart(4, '0')}`}
+        derecha={formatFechaHora(fecha)}
+      />
+      {cliente && <Linea izquierda="Cliente" derecha={cliente} />}
+      <div className={separador} />
+
+      <ul className="flex flex-col gap-1">
+        {items.map((item, i) => (
+          <li key={i}>
+            <Linea izquierda={`${item.cantidad} × ${item.nombre}`} derecha={formatRD(item.total)} />
+          </li>
+        ))}
+      </ul>
+
+      <div className={separador} />
+      <Linea izquierda="Subtotal" derecha={formatRD(subtotal)} />
+      <Linea izquierda="ITBIS" derecha={formatRD(itbis)} />
+      {descuento > 0 && <Linea izquierda="Descuento" derecha={formatRD(-descuento)} />}
+      <Linea izquierda="Total" derecha={formatRD(total)} fuerte />
+      <div className={separador} />
+      <Linea izquierda="Pago" derecha={METODO[metodoPago]} />
+      {recibido != null && <Linea izquierda="Efectivo" derecha={formatRD(recibido)} />}
+      {devuelta != null && <Linea izquierda="Devuelta" derecha={formatRD(devuelta)} />}
+
+      <div className={separador} />
+      <p className="text-center">Gracias por su compra · Hecho con Cuadre</p>
+    </article>
+  );
+}

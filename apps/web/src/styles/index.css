@@ -1,0 +1,144 @@
+@import 'tailwindcss';
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens de Cuadre (sección 7 de docs/especificacion.md). Usa SOLO estos tokens:
+ * la paleta por defecto de Tailwind está desactivada (`--color-*: initial`) y ESLint la prohíbe.
+ */
+@theme {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+
+  --color-surface: #f7f5ef;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #efece3;
+  --color-line: #d9d4c6;
+  --color-line-strong: #8c978f;
+  --color-ink: #14211c;
+  --color-ink-muted: #56625b;
+  --color-brand: #0f7b5f;
+  --color-brand-strong: #0b6049;
+  --color-on-brand: #ffffff;
+  --color-brand-soft: #ddf1e8;
+  --color-brand-ink: #0b5a45;
+  --color-mango: #ffb627;
+  --color-on-mango: #14211c;
+  --color-mango-soft: #fff0cc;
+  --color-mango-ink: #7a4e00;
+  --color-danger: #c23b3b;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #fbe3e1;
+  --color-danger-ink: #9a2626;
+  --color-info: #2f62c9;
+  --color-focus: #2f62c9;
+  --color-night: #14211c;
+
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgba(20, 33, 28, 0.06), 0 2px 8px rgba(20, 33, 28, 0.06);
+  --shadow-sheet: 0 -4px 24px rgba(20, 33, 28, 0.12);
+
+  /* Escala tipográfica: tamaño / interlineado / peso. */
+  --text-monto-xl: 40px;
+  --text-monto-xl--line-height: 44px;
+  --text-monto-xl--font-weight: 800;
+  --text-titulo-1: 28px;
+  --text-titulo-1--line-height: 34px;
+  --text-titulo-1--font-weight: 800;
+  --text-titulo-2: 20px;
+  --text-titulo-2--line-height: 26px;
+  --text-titulo-2--font-weight: 700;
+  --text-cuerpo: 16px;
+  --text-cuerpo--line-height: 24px;
+  --text-cuerpo--font-weight: 500;
+  --text-etiqueta: 14px;
+  --text-etiqueta--line-height: 20px;
+  --text-etiqueta--font-weight: 600;
+  --text-nota: 12px;
+  --text-nota--line-height: 16px;
+  --text-nota--font-weight: 500;
+}
+
+.dark {
+  --color-surface: #101815;
+  --color-surface-raised: #18231f;
+  --color-surface-sunken: #0b110f;
+  --color-line: #2e3c36;
+  --color-line-strong: #5f6e67;
+  --color-ink: #eef2ee;
+  --color-ink-muted: #a3b1aa;
+  --color-brand: #3cc495;
+  --color-brand-strong: #62d4ac;
+  --color-on-brand: #08291e;
+  --color-brand-soft: #143a2d;
+  --color-brand-ink: #8fe3c4;
+  --color-mango: #ffc34d;
+  --color-mango-soft: #3a2e12;
+  --color-mango-ink: #ffd98a;
+  --color-danger: #f07a72;
+  --color-on-danger: #2b0b09;
+  --color-danger-soft: #3d1a18;
+  --color-danger-ink: #ffb4ad;
+  --color-info: #86a9f2;
+  --color-focus: #86a9f2;
+  --color-night: #0b110f;
+  --shadow-card: none;
+  color-scheme: dark;
+}
+
+/*
+ * `.light` fuerza el tema claro dentro de una página oscura (lo usa /dev/ui para mostrar
+ * ambos temas lado a lado). Repite los valores claros de @theme.
+ */
+.light {
+  --color-surface: #f7f5ef;
+  --color-surface-raised: #ffffff;
+  --color-surface-sunken: #efece3;
+  --color-line: #d9d4c6;
+  --color-line-strong: #8c978f;
+  --color-ink: #14211c;
+  --color-ink-muted: #56625b;
+  --color-brand: #0f7b5f;
+  --color-brand-strong: #0b6049;
+  --color-on-brand: #ffffff;
+  --color-brand-soft: #ddf1e8;
+  --color-brand-ink: #0b5a45;
+  --color-mango: #ffb627;
+  --color-mango-soft: #fff0cc;
+  --color-mango-ink: #7a4e00;
+  --color-danger: #c23b3b;
+  --color-on-danger: #ffffff;
+  --color-danger-soft: #fbe3e1;
+  --color-danger-ink: #9a2626;
+  --color-info: #2f62c9;
+  --color-focus: #2f62c9;
+  --color-night: #14211c;
+  --shadow-card: 0 1px 2px rgba(20, 33, 28, 0.06), 0 2px 8px rgba(20, 33, 28, 0.06);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-surface text-cuerpo text-ink font-sans antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}

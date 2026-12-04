@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="es-DO">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Cuadre: ventas, gastos, fiado, inventario y cuadre de caja desde tu celular."
+    />
+    <meta name="theme-color" content="#0F7B5F" />
+    <link rel="icon" type="image/svg+xml" href="/cuadre-simbolo.svg" />
+    <title>Cuadre · Tu negocio, cuadrado.</title>
+    <script>
+      // Aplica el tema antes de pintar para evitar el parpadeo (ver src/lib/theme.ts).
+      (function () {
+        try {
+          var guardado = localStorage.getItem('cuadre-tema');
+          var oscuro = guardado
+            ? guardado === 'oscuro'
+            : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (oscuro) document.documentElement.classList.add('dark');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
