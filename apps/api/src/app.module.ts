@@ -6,6 +6,9 @@ import { CategoriasModule } from './modules/categorias/categorias.module';
 import { HealthModule } from './modules/health/health.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
 import { ProductosModule } from './modules/productos/productos.module';
+import { ClientesModule } from './modules/clientes/clientes.module';
+import { FiadoModule } from './modules/fiado/fiado.module';
+import { GastosModule } from './modules/gastos/gastos.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { VentasModule } from './modules/ventas/ventas.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -22,6 +25,9 @@ import { PrismaModule } from './prisma/prisma.module';
     CategoriasModule,
     ProductosModule,
     VentasModule,
+    ClientesModule,
+    FiadoModule,
+    GastosModule,
   ],
 })
 export class AppModule {}
