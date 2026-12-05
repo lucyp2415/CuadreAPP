@@ -2,6 +2,7 @@ import type { JwtService } from '@nestjs/jwt';
 import { AppException } from '../../common/errors/app.exception';
 import type { PrismaService } from '../../prisma/prisma.service';
 import { AuthService } from './auth.service';
+import { LimiteIntentosService } from './limite-intentos.service';
 import { hashPassword } from './password';
 import type { RefreshTokenService } from './refresh-token.service';
 
@@ -37,12 +38,14 @@ function crear() {
     revocarTodos: jest.fn(),
     limpiarVencidos: jest.fn(),
   };
+  const limites = new LimiteIntentosService();
   const service = new AuthService(
     prisma as unknown as PrismaService,
     jwt as unknown as JwtService,
     refresh as unknown as RefreshTokenService,
+    limites,
   );
-  return { service, prisma, jwt, refresh };
+  return { service, prisma, jwt, refresh, limites };
 }
 
 async function codigoDe(promesa: Promise<unknown>): Promise<string | undefined> {
@@ -148,6 +151,39 @@ describe('AuthService', () => {
         await codigoDe(service.login({ email: 'pedro@colmado.do', password: 'clave-segura' })),
       ).toBe('USUARIO_INACTIVO');
       expect(refresh.emitir).not.toHaveBeenCalled();
+    });
+
+    it('tras 5 fallos con el mismo correo bloquea sin revisar la contraseña', async () => {
+      const { service, prisma } = crear();
+      const passwordHash = await hashPassword('clave-segura');
+      prisma.usuario.findUnique.mockResolvedValue({ id: 'usr-1', passwordHash, activo: true });
+      const malo = { email: 'pedro@colmado.do', password: 'otra' };
+
+      for (let i = 0; i < 5; i++) {
+        expect(await codigoDe(service.login(malo, '10.0.0.1'))).toBe('CREDENCIALES_INVALIDAS');
+      }
+      prisma.usuario.findUnique.mockClear();
+
+      expect(await codigoDe(service.login({ ...malo, password: 'clave-segura' }, '10.0.0.2'))).toBe(
+        'DEMASIADOS_INTENTOS',
+      );
+      expect(prisma.usuario.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('entrar bien borra los fallos del correo', async () => {
+      const { service, prisma, limites } = crear();
+      const passwordHash = await hashPassword('clave-segura');
+      prisma.usuario.findUnique.mockImplementation(({ select }: { select: object }) =>
+        Promise.resolve(
+          'negocio' in select ? USUARIO : { id: 'usr-1', passwordHash, activo: true },
+        ),
+      );
+      const exito = jest.spyOn(limites, 'registrarExito');
+
+      await codigoDe(service.login({ email: 'pedro@colmado.do', password: 'otra' }));
+      await service.login({ email: 'pedro@colmado.do', password: 'clave-segura' });
+
+      expect(exito).toHaveBeenCalledWith('pedro@colmado.do');
     });
   });
 

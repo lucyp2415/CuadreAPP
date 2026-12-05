@@ -5,6 +5,7 @@ import type { AccessTokenPayload, UsuarioToken } from '../../common/auth/usuario
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NEGOCIO_SELECT } from '../negocios/negocio.select';
+import { LimiteIntentosService } from './limite-intentos.service';
 import { hashPassword, obtenerHashSenuelo, verificarPassword } from './password';
 import { type RefreshEmitido, RefreshTokenService } from './refresh-token.service';
 
@@ -44,6 +45,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly refreshTokens: RefreshTokenService,
+    private readonly limites: LimiteIntentosService,
   ) {}
 
   /** Crea el negocio y su usuario dueño en una sola transacción, y abre la sesión. */
@@ -77,7 +79,10 @@ export class AuthService {
     return this.abrirSesion(usuarioId);
   }
 
-  async login(datos: Login): Promise<SesionEmitida> {
+  /** @param ip IP del cliente, para limitar los intentos fallidos (ver `LimiteIntentosService`). */
+  async login(datos: Login, ip?: string): Promise<SesionEmitida> {
+    this.limites.verificar(ip, datos.email);
+
     const usuario = await this.prisma.usuario.findUnique({
       where: { email: datos.email },
       select: { id: true, passwordHash: true, activo: true },
@@ -87,7 +92,11 @@ export class AuthService {
       datos.password,
       usuario?.passwordHash ?? (await obtenerHashSenuelo()),
     );
-    if (!usuario || !valida) throw credencialesInvalidas();
+    if (!usuario || !valida) {
+      this.limites.registrarFallo(ip, datos.email);
+      throw credencialesInvalidas();
+    }
+    this.limites.registrarExito(datos.email);
     if (!usuario.activo) throw usuarioInactivo();
 
     await this.refreshTokens.limpiarVencidos(usuario.id);

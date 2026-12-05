@@ -127,6 +127,23 @@ describe('Auth (e2e)', () => {
         .expect(403);
       expect(res.body).toMatchObject({ code: 'USUARIO_INACTIVO' });
     });
+
+    it('tras 5 fallos con un correo responde 429 con Retry-After, aunque la clave sea buena', async () => {
+      const { email } = await registrar(app, 'Colmado Bloqueado');
+      for (let i = 0; i < 5; i++) {
+        await http()
+          .post('/api/auth/login')
+          .send({ email, password: 'no-es-la-clave' })
+          .expect(401);
+      }
+
+      const res = await http()
+        .post('/api/auth/login')
+        .send({ email, password: PASSWORD })
+        .expect(429);
+      expect(res.body).toMatchObject({ statusCode: 429, code: 'DEMASIADOS_INTENTOS' });
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+    });
   });
 
   describe('GET /api/auth/me y rutas protegidas', () => {

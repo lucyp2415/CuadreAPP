@@ -18,6 +18,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiTags,
+  ApiTooManyRequestsResponse,
 } from '@nestjs/swagger';
 import {
   type Login,
@@ -36,6 +37,11 @@ import { ApiZodBody } from '../../common/swagger/zod-openapi';
 import type { Env } from '../../config/env';
 import { SesionRespuestaDto, YoDto } from './auth.dto';
 import { AuthService, type SesionEmitida } from './auth.service';
+import {
+  DemasiadosIntentosException,
+  LIMITE_POR_CORREO,
+  LIMITE_POR_IP,
+} from './limite-intentos.service';
 import {
   borrarCookieRefresh,
   COOKIE_REFRESH,
@@ -77,11 +83,22 @@ export class AuthController {
   @ApiOperation({ summary: 'Entrar con correo y contraseña' })
   @ApiZodBody(loginSchema)
   @ApiOkResponse({ type: SesionRespuestaDto })
+  @ApiTooManyRequestsResponse({
+    description: `Más de ${String(LIMITE_POR_CORREO.max)} fallos con un correo (o ${String(LIMITE_POR_IP.max)} desde una IP) en 15 minutos. Trae \`Retry-After\`.`,
+  })
   async login(
     @Body(new ZodValidationPipe(loginSchema)) datos: Login,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<SesionRespuesta> {
-    return this.responder(res, await this.auth.login(datos));
+    try {
+      return this.responder(res, await this.auth.login(datos, req.ip));
+    } catch (error) {
+      if (error instanceof DemasiadosIntentosException) {
+        res.setHeader('Retry-After', String(error.segundos));
+      }
+      throw error;
+    }
   }
 
   @Publico()

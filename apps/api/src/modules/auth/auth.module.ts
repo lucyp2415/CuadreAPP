@@ -7,6 +7,7 @@ import { RolesGuard } from '../../common/guards/roles.guard';
 import type { Env } from '../../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { LimiteIntentosService } from './limite-intentos.service';
 import { RefreshTokenService } from './refresh-token.service';
 
 /** Duración del access token (sección 1: 15 minutos). */
@@ -28,6 +29,7 @@ export const ACCESS_TTL = '15m';
   providers: [
     AuthService,
     RefreshTokenService,
+    LimiteIntentosService,
     // Orden: primero autenticar (JWT), luego autorizar (roles). Aplican a toda la API.
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
