@@ -1,6 +1,6 @@
 # Desplegar Cuadre en Railway
 
-Guía paso a paso (sección 8 de la especificación). Toma unos 20 minutos la primera vez.
+Sección 8 de la especificación. Proyecto de Railway: **`cuadre`**, entorno `production`.
 
 ## Cómo queda
 
@@ -15,37 +15,44 @@ La web pasa `/api` a la API por dentro. Así la gente entra a **un solo dominio*
 sesión funciona en todos los navegadores, también en Safari del iPhone, que bloquea las cookies
 entre dominios distintos (como `cuadre-web.up.railway.app` y `cuadre-api.up.railway.app`).
 
-## 1. Subir el código a GitHub
+## Infraestructura como código: `.railway/railway.ts`
 
-Railway despliega desde un repositorio de GitHub (rama `main`). Crea un repositorio privado y
-sube el proyecto:
+Servicios, repositorio (`lucyp2415/CuadreAPP`, rama `main`), comandos de build y arranque,
+pre-deploy, healthchecks y `watchPatterns` están en [`.railway/railway.ts`](../.railway/railway.ts).
+Railway ya no acepta `railway.json` en proyectos nuevos; este archivo lo reemplaza.
+
+Las **variables no están en el archivo** (`variables.managed: false`): se manejan en Railway, para
+que los secretos nunca lleguen al repositorio.
+
+Para cambiar algo de la infraestructura:
 
 ```bash
-git remote add origin https://github.com/<tu-usuario>/cuadre.git
-git push -u origin main
+railway login               # una vez
+railway link                # una vez: elige el proyecto cuadre
+railway config plan         # muestra qué cambiaría
+railway config apply        # lo aplica
 ```
 
-El CI (`.github/workflows/ci.yml`) corre lint, typecheck, pruebas, e2e y build en cada push.
+La CLI necesita `node` y su propio `railway.exe` en el PATH (el SDK `railway` ya está en las
+devDependencies de la raíz).
 
-## 2. Crear el proyecto en Railway
+## Qué pasa en cada push a `main`
 
-1. En [railway.com](https://railway.com): **New Project → Deploy PostgreSQL**. Queda un servicio
-   llamado `Postgres`.
-2. **+ Create → GitHub Repo →** tu repo. Renombra el servicio a **`api`**.
-3. Otra vez **+ Create → GitHub Repo →** el mismo repo. Renombra este a **`web`**.
+GitHub Actions corre el CI (`.github/workflows/ci.yml`). Railway, por su lado, redespliega el
+servicio cuyos archivos cambiaron (`watchPatterns`):
 
-Los nombres importan: las variables de abajo los usan (`${{api.…}}`, `${{Postgres.…}}`).
+- **api**
+  1. Build: instala (con devDependencies), compila `shared`, genera Prisma y compila la api.
+  2. Pre-deploy: `prisma migrate deploy` (aplica las migraciones nuevas) y el seed de demo (no hace
+     nada sin `SEED_DEMO=true` o si la cuenta ya existe). Si algo falla aquí, la versión anterior
+     sigue en línea.
+  3. Arranque: `node dist/main`. Railway espera a que `/api/health` responda 200 (la API **y** la
+     base de datos) antes de pasarle tráfico.
+- **web**: build de Vite y `node server.mjs`; healthcheck en `/`.
 
-## 3. Servicio `api`
+## Variables
 
-**Settings**
-
-- _Config-as-code → Railway config file_: `apps/api/railway.json`
-- _Root directory_: vacío (la raíz del repo).
-- _Networking_: **no** hace falta dominio público (la web llega por la red privada). Si quieres
-  ver Swagger desde fuera, genera uno; no afecta el resto.
-
-**Variables**
+**api**
 
 | Variable             | Valor                                                 |
 | -------------------- | ----------------------------------------------------- |
@@ -53,63 +60,54 @@ Los nombres importan: las variables de abajo los usan (`${{api.…}}`, `${{Postg
 | `NODE_ENV`           | `production`                                          |
 | `PORT`               | `3000`                                                |
 | `HOST`               | `::` (escucha en IPv4 e IPv6: la red privada lo pide) |
-| `JWT_SECRET`         | un secreto largo (ver abajo)                          |
+| `JWT_SECRET`         | secreto largo (generado, no se comparte)              |
 | `JWT_REFRESH_SECRET` | otro secreto largo, distinto                          |
 | `CORS_ORIGIN`        | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}`              |
 | `COOKIE_SAMESITE`    | `lax`                                                 |
 | `TZ`                 | `America/Santo_Domingo`                               |
+| `SEED_DEMO`          | `true` (crea la cuenta de demo si no existe)          |
+| `DEMO_PASSWORD`      | contraseña de las cuentas de demo                     |
 
-Para los secretos:
+Para generar un secreto nuevo sin que se vea en pantalla:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+node -e "process.stdout.write(require('crypto').randomBytes(48).toString('base64url'))" | railway variable set JWT_SECRET --stdin --service api
 ```
 
-**Cuenta de demo (opcional)**: agrega `SEED_DEMO=true` y `DEMO_PASSWORD=<una contraseña>`. En el
-siguiente despliegue se crea "Colmado La Esquina" con dos semanas de movimientos:
+Cambiar `JWT_REFRESH_SECRET` cierra todas las sesiones abiertas.
 
-- Dueño: `demo@cuadre.do` (cámbialo con `DEMO_EMAIL`)
-- Cajero: `cajero@cuadre.do` (cámbialo con `DEMO_CAJERO_EMAIL`)
-
-Si la cuenta ya existe no se toca, así que puedes dejar las variables puestas. Para no crearla,
-no pongas `SEED_DEMO`.
-
-**Qué pasa al desplegar** (`apps/api/railway.json`):
-
-1. Build: instala, compila `shared`, genera Prisma y compila la api.
-2. Pre-deploy: `prisma migrate deploy` (aplica las migraciones nuevas) y el seed de demo (no hace
-   nada sin `SEED_DEMO=true`). Si algo falla aquí, la versión anterior sigue en línea.
-3. Arranque: `node dist/main`. Railway espera a que `/api/health` responda 200 (la API **y** la
-   base de datos) antes de pasarle tráfico.
-
-## 4. Servicio `web`
-
-**Settings**
-
-- _Railway config file_: `apps/web/railway.json`
-- _Networking → Generate Domain_: este es el dominio que vas a usar (por ejemplo
-  `cuadre-web-production.up.railway.app`).
-
-**Variables**
+**web**
 
 | Variable           | Valor                                                  |
 | ------------------ | ------------------------------------------------------ |
 | `API_INTERNAL_URL` | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:${{api.PORT}}` |
 
-No pongas `VITE_API_URL`: sin ella la app llama a `/api` de su mismo dominio.
+No pongas `VITE_API_URL`: sin ella la app llama a `/api` de su mismo dominio. La api no tiene
+dominio público; solo la web.
 
-## 5. Revisar que quedó bien
+## Cuenta de demo
+
+"Colmado La Esquina", con dos semanas de ventas, gastos, fiado y cierres de caja:
+
+- Dueño: `demo@cuadre.do` (otro con `DEMO_EMAIL`)
+- Cajero: `cajero@cuadre.do` (otro con `DEMO_CAJERO_EMAIL`)
+- Contraseña: la de `DEMO_PASSWORD`
+
+Quien tenga la contraseña entra como dueño y puede cambiar los datos. Para volver a crearla desde
+cero hay que borrar ese negocio en la base de datos; mientras exista, el seed no la toca.
+
+## Revisar que quedó bien
 
 1. En Railway, los tres servicios en verde (`api` con healthcheck aprobado).
 2. Abre `https://<dominio-web>/api/health`: debe decir `"estado":"ok","baseDeDatos":"ok"`.
-3. Abre `https://<dominio-web>`, crea un negocio (o entra con la demo), cierra la pestaña y
-   vuelve a abrir: debe seguir la sesión.
+3. Abre `https://<dominio-web>`, entra (o crea un negocio), cierra la pestaña y vuelve a abrir:
+   debe seguir la sesión.
 
 ## Dominio propio (cuando lo tengas)
 
 En `web` → _Networking → Custom Domain_ (por ejemplo `app.cuadre.do`) y sigue las instrucciones
-del DNS. Después cambia `CORS_ORIGIN` de la api a `https://app.cuadre.do` (puedes dejar los dos
-separados por coma mientras pruebas). Nada más cambia.
+del DNS. `CORS_ORIGIN` de la api toma el dominio público de la web; si cambia, ajústalo (puedes
+poner varios separados por coma mientras pruebas).
 
 ## Problemas comunes
 
@@ -119,3 +117,4 @@ separados por coma mientras pruebas). Nada más cambia.
 | Al recargar se pierde la sesión ("Esta solicitud no viene de la app de Cuadre") | `CORS_ORIGIN` no coincide con el dominio de la web (con `https://`)                      |
 | El healthcheck de la api no pasa                                                | `DATABASE_URL` sin referenciar a Postgres, o falta un secreto (mira los logs: dice cuál) |
 | Pre-deploy falla en el seed                                                     | `SEED_DEMO=true` sin `DEMO_PASSWORD`                                                     |
+| `railway config plan` dice que falta el SDK o la CLI                            | `pnpm install` en la raíz, y `railway.exe` y `node` en el PATH                           |

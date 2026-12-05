@@ -10,7 +10,7 @@ POS para pequeños negocios de República Dominicana (colmados, salones, ferrete
 - Web: React + Vite + TypeScript strict + Tailwind CSS v4, React Router, TanStack Query, Zustand (carrito, sesión de caja), React Hook Form + Zod, `lucide-react` (strokeWidth 1.75). Tests: Vitest + Testing Library.
 - API: NestJS + TypeScript strict + Prisma + PostgreSQL. JWT access 15 min + refresh rotativo en cookie httpOnly. Swagger en `/api/docs`. Prefijo global `/api`. Tests: Jest + Supertest.
 - Shared: esquemas Zod, tipos, enums y utilidades de dinero (`toCents`, `formatRD`, `calcItbis`).
-- Despliegue: Railway (servicios `api`, `web`, PostgreSQL gestionado) con `railway.json` por servicio.
+- Despliegue: Railway (servicios `api`, `web`, PostgreSQL gestionado), infraestructura en `.railway/railway.ts`.
 - Versiones estables actuales. Sin `any` salvo justificación comentada.
 
 ## Comandos
@@ -44,7 +44,7 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - `packages/shared` se compila con tsdown (ESM + CJS); web y api lo consumen desde `dist`.
 - Tailwind: `--color-*: initial` desactiva la paleta por defecto; `.light` fuerza el tema claro dentro de una página oscura (solo para `/dev/ui`).
 - pnpm 12: los scripts de instalación permitidos están en `allowBuilds` de `pnpm-workspace.yaml`.
-- Railway: `apps/api/railway.json` y `apps/web/railway.json` (en cada servicio, apunta "Config file path" a su archivo).
+- Railway: infraestructura como código en `.railway/railway.ts` (`railway config plan` / `apply`); Railway ya no acepta `railway.json` en proyectos nuevos. Ver la Fase 7.
 
 ## Notas técnicas (Fase 1: auth y negocio)
 
@@ -104,7 +104,8 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 
 ## Notas técnicas (Fase 7: despliegue)
 
-- Guía paso a paso en [`docs/despliegue.md`](docs/despliegue.md).
+- Guía en [`docs/despliegue.md`](docs/despliegue.md). Proyecto Railway `cuadre` (entorno `production`), desplegado desde `lucyp2415/CuadreAPP` rama `main`.
+- **`.railway/railway.ts`** define servicios, repo, comandos, pre-deploy, healthchecks y `watchPatterns` (sustituye a `railway.json`, que la especificación pedía pero Railway retiró). Las variables **no** están ahí (`managed: false`): viven en Railway. Para `railway config plan` hacen falta `node` y `railway.exe` en el PATH y el SDK `railway` (devDependency de la raíz).
 - **Un solo dominio**: `apps/web/server.mjs` (solo módulos de Node) sirve `dist` como SPA y pasa `/api/*` a la api por la red privada (`API_INTERNAL_URL`). Sin `VITE_API_URL` el build de producción llama a `/api` del mismo dominio, la cookie es de primera parte y basta `COOKIE_SAMESITE=lax` (Safari bloquea cookies entre `*.up.railway.app` distintos). `X-Forwarded-For` se reenvía tal cual: la api sigue con `trust proxy = 1`.
 - La api escucha en `HOST` (`0.0.0.0` por defecto; `::` en Railway para la red privada IPv6).
 - Build en Railway con `pnpm install --frozen-lockfile --prod=false`: con `NODE_ENV=production` pnpm omitiría las devDependencies (Nest CLI, Prisma CLI).
