@@ -62,6 +62,16 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Productos**: `DELETE` desactiva; las existencias solo cambian con `POST /productos/:id/ajuste-stock` (ENTRADA/SALIDA/CONTEO, atómico y en `Auditoria`). El cajero recibe `costo: null`. Código único entre productos activos del negocio.
 - **Web**: los formularios trabajan con texto y lo convierten con `encadenar(formulario, esquemaShared)` (`lib/zod.ts`). Rutas de dueño bajo `<SoloDueno>`.
 
+## Notas técnicas (Fase 3: ventas)
+
+- **`POST /ventas`** corre en una transacción que primero bloquea la fila del negocio (`SELECT … FOR UPDATE`): así la numeración correlativa y las existencias no se pisan con ventas simultáneas. Precio, ITBIS y nombre salen de la BD; el cliente solo manda `productoId` + `cantidad` (o monto en venta libre).
+- **ITBIS por línea** con `calcularVenta` (`@cuadre/shared`), que usan backend y carrito; siempre `subtotal + itbis = total`.
+- Sin `permitirVentaSinStock`, el descuento es un `updateMany` con `existencias >= cantidad` (409 `SIN_EXISTENCIAS`). Con permiso, las existencias pueden quedar negativas (“Agotado”).
+- La venta se liga a la sesión de caja abierta si existe (la caja llega en la Fase 5).
+- **Anular** (solo dueño): marca `ANULADA` con motivo, devuelve existencias y audita `ANULAR_VENTA`. El fiado se revierte solo porque el saldo se deriva de ventas no anuladas.
+- **Fechas**: `diaEnRD()` y `rangoUtcDeDias()` (`packages/shared/src/fechas.ts`); RD es UTC−4 fijo.
+- **Web**: carrito en Zustand (`features/vender/carrito.ts`); `/vender` → `/vender/cobro` → `/ventas/:id` (ticket, WhatsApp `wa.me`, `window.print()` con CSS `.imprimible`). Movimientos usa `?dia=&metodo=` en la URL.
+
 ## Reglas que no se negocian
 
 - **Dinero en centavos enteros** (`Int`), nunca float. Formato solo en UI: `RD$ 1,250.00`. **El backend recalcula todos los totales** y es la autoridad.

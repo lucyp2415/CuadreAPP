@@ -99,10 +99,8 @@ export function Receipt({
         </p>
       )}
       <div className={separador} />
-      <Linea
-        izquierda={`Venta #${String(numero).padStart(4, '0')}`}
-        derecha={formatFechaHora(fecha)}
-      />
+      <p className="font-bold">Venta #{String(numero).padStart(4, '0')}</p>
+      <p>{formatFechaHora(fecha)}</p>
       {cliente && <Linea izquierda="Cliente" derecha={cliente} />}
       <div className={separador} />
 
