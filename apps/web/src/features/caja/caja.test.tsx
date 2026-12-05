@@ -93,10 +93,8 @@ describe('Caja', () => {
     });
     renderApp('/caja');
 
-    const seccion = (await screen.findByRole('heading', { name: 'La caja está cerrada' })).closest(
-      'section',
-    );
-    await teclear(seccion!, '500');
+    const seccion = await screen.findByRole('region', { name: 'La caja está cerrada' });
+    await teclear(seccion, '500');
     await usuario.click(screen.getByRole('button', { name: 'Abrir caja con RD$ 500.00' }));
 
     expect(await screen.findByRole('region', { name: 'Caja abierta' })).toHaveTextContent(
