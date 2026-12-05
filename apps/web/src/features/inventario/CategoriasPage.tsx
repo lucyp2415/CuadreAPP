@@ -8,6 +8,7 @@ import {
 import { Pencil, Tags, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useLocation } from 'react-router';
 import {
   Aviso,
   Button,
@@ -130,6 +131,7 @@ function RenombrarSheet({
 
 /** Crear, renombrar y borrar categorías de productos. Solo el dueño. */
 export function CategoriasPage() {
+  const desdeAjustes = (useLocation().state as { desde?: string } | null)?.desde === 'ajustes';
   const categorias = useCategorias();
   const eliminar = useEliminarCategoria();
   const [aviso, setAviso] = useState<string | null>(null);
@@ -138,7 +140,12 @@ export function CategoriasPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <Encabezado titulo="Categorías" volverA="/inventario" volverLabel="Volver a Inventario" />
+      {/* Se llega desde Inventario o desde Ajustes: vuelve a donde estaba. */}
+      {desdeAjustes ? (
+        <Encabezado titulo="Categorías" volverA="/ajustes" volverLabel="Volver a Ajustes" />
+      ) : (
+        <Encabezado titulo="Categorías" volverA="/inventario" volverLabel="Volver a Inventario" />
+      )}
       <p className="-mt-3 text-cuerpo text-ink-muted">
         Agrupan tus productos para encontrarlos rápido al vender.
       </p>

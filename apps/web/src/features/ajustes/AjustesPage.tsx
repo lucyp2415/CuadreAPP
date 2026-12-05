@@ -6,7 +6,7 @@ import {
   type NegocioDatos,
 } from '@cuadre/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, LogOut, Moon, Sun, Users } from 'lucide-react';
+import { ChevronRight, LogOut, Moon, Sun, Tags, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -193,6 +193,21 @@ export function AjustesPage() {
       ) : negocio.isError ? (
         <Aviso tipo="error">{negocio.error.message}</Aviso>
       ) : null}
+
+      {usuario?.rol === 'DUENO' && (
+        <Link
+          to="/inventario/categorias"
+          state={{ desde: 'ajustes' }}
+          className="flex min-h-16 items-center gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3 shadow-card hover:bg-surface-sunken"
+        >
+          <Tags size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
+          <span className="flex flex-1 flex-col">
+            <span className="text-cuerpo font-semibold">Categorías de productos</span>
+            <span className="text-sm text-ink-muted">Crea, renombra o borra las categorías</span>
+          </span>
+          <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
+        </Link>
+      )}
 
       {usuario?.rol === 'DUENO' && (
         <Link

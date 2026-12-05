@@ -59,6 +59,22 @@ describe('Ajustes', () => {
     expect(useSesion.getState().negocio?.preciosIncluyenItbis).toBe(false);
   });
 
+  it('el dueño llega a las categorías de productos desde Ajustes y vuelve', async () => {
+    const usuario = userEvent.setup();
+    apiFalsa({
+      'POST /auth/refresh': () => json(200, sesionDe('DUENO')),
+      'GET /negocio': () => json(200, NEGOCIO),
+      'GET /categorias': () => json(200, [{ id: 'cat-1', nombre: 'Bebidas', productos: 3 }]),
+    });
+    const { router } = renderApp('/ajustes');
+
+    await usuario.click(await screen.findByRole('link', { name: /Categorías de productos/ }));
+    expect(await screen.findByRole('heading', { name: 'Categorías' })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/inventario/categorias');
+    await usuario.click(screen.getByRole('link', { name: 'Volver a Ajustes' }));
+    expect(await screen.findByRole('heading', { name: 'Ajustes' })).toBeInTheDocument();
+  });
+
   it('valida el RNC antes de enviar', async () => {
     const usuario = userEvent.setup();
     const fetch = apiFalsa({
