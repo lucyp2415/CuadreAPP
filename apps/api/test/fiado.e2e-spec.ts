@@ -82,8 +82,8 @@ describe('Clientes y fiado (e2e)', () => {
 
   beforeAll(async () => {
     app = await crearApp();
-    dueno = await registrar(app, 'Colmado Fiado');
-    otro = await registrar(app, 'Colmado Vecino Fiado');
+    dueno = await registrar(app, 'Colmado Fiado', { conCaja: true });
+    otro = await registrar(app, 'Colmado Vecino Fiado', { conCaja: true });
     const email = correoUnico('cajero-fiado');
     await http()
       .post('/api/usuarios')
@@ -290,7 +290,7 @@ describe('Clientes y fiado (e2e)', () => {
     });
 
     it('lista los deudores del que más debe al que menos, con el total', async () => {
-      const negocio = await registrar(app, 'Colmado Deudores');
+      const negocio = await registrar(app, 'Colmado Deudores', { conCaja: true });
       const a = await crearCliente(negocio, { nombre: 'Debe poco' });
       const b = await crearCliente(negocio, { nombre: 'Debe mucho' });
       const c = await crearCliente(negocio, { nombre: 'Ya pagó' });

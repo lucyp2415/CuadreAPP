@@ -4,13 +4,15 @@ import { VentasService } from './ventas.service';
 
 const CAJERO = { usuarioId: 'usr-2', negocioId: 'neg-1', rol: 'CAJERO' as const };
 
-function crear({ permitirSinStock = true, incluyeItbis = true } = {}) {
+function crear({ permitirSinStock = true, incluyeItbis = true, cajaAbierta = true } = {}) {
   const tx = {
     // Primero la fila del negocio; después la caja abierta (cajaAbiertaId).
     $queryRaw: jest.fn((sql: TemplateStringsArray) =>
       Promise.resolve(
         sql.join('').includes('SesionCaja')
-          ? [{ id: 'caja-1' }]
+          ? cajaAbierta
+            ? [{ id: 'caja-1' }]
+            : []
           : [{ preciosIncluyenItbis: incluyeItbis, permitirVentaSinStock: permitirSinStock }],
       ),
     ),
@@ -72,6 +74,20 @@ describe('VentasService.crear', () => {
         where: { id: { in: ['p1'] }, negocioId: 'neg-1', activo: true },
       }),
     );
+  });
+
+  it('no vende con la caja cerrada', async () => {
+    const { service, tx } = crear({ cajaAbierta: false });
+    expect(
+      await codigoDe(
+        service.crear(CAJERO, {
+          items: [{ productoId: 'p1', cantidad: 1 }],
+          metodoPago: 'TARJETA',
+        }),
+      ),
+    ).toBe('CAJA_CERRADA');
+    expect(tx.producto.updateMany).not.toHaveBeenCalled();
+    expect(tx.venta.create).not.toHaveBeenCalled();
   });
 
   it('sin permiso de vender sin existencias, descuenta solo si alcanza', async () => {

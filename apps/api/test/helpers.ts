@@ -48,7 +48,14 @@ export function conCookie(refresh: string): string {
 }
 
 /** Registra un negocio nuevo con su dueño y devuelve la sesión. */
-export async function registrar(app: AppDePrueba, nombreNegocio: string): Promise<Cuenta> {
+/**
+ * Registra un negocio nuevo con su dueño. Con `conCaja` le abre la caja (en 0), que hace falta para vender.
+ */
+export async function registrar(
+  app: AppDePrueba,
+  nombreNegocio: string,
+  { conCaja = false }: { conCaja?: boolean } = {},
+): Promise<Cuenta> {
   const email = correoUnico();
   const res = await request(app.getHttpServer())
     .post('/api/auth/registro')
@@ -57,5 +64,12 @@ export async function registrar(app: AppDePrueba, nombreNegocio: string): Promis
   const refresh = cookieRefresh(res);
   if (!refresh) throw new Error('El registro no devolvió la cookie del refresh token');
   const sesion = res.body as SesionRespuesta;
+  if (conCaja) {
+    await request(app.getHttpServer())
+      .post('/api/caja/abrir')
+      .set('Authorization', `Bearer ${sesion.accessToken}`)
+      .send({ montoInicial: 0 })
+      .expect(201);
+  }
   return { email, accessToken: sesion.accessToken, refresh, sesion };
 }

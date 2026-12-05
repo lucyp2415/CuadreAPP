@@ -72,7 +72,7 @@ export class VentasService {
   /**
    * Registra una venta en una sola transacción: bloquea el negocio (numeración correlativa sin
    * choques), toma precios e ITBIS de la BD, descuenta existencias, calcula los totales y la
-   * guarda. Si algo falla, no queda nada a medias.
+   * guarda. Exige la caja abierta (409 `CAJA_CERRADA`). Si algo falla, no queda nada a medias.
    */
   async crear(actual: UsuarioToken, datos: CrearVenta): Promise<VentaDatos> {
     const { negocioId, usuarioId } = actual;
@@ -87,6 +87,15 @@ export class VentasService {
           HttpStatus.NOT_FOUND,
           'NEGOCIO_NO_ENCONTRADO',
           'No encontramos tu negocio. Entra de nuevo.',
+        );
+      }
+      // Solo se vende con la caja abierta: toda venta queda dentro de un cuadre.
+      const cajaId = await cajaAbiertaId(tx, negocioId);
+      if (!cajaId) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'CAJA_CERRADA',
+          'La caja está cerrada. Ábrela para poder vender.',
         );
       }
 
@@ -105,7 +114,6 @@ export class VentasService {
       const clienteId = await this.validarCliente(tx, negocioId, datos.clienteId);
 
       const ultima = await tx.venta.aggregate({ where: { negocioId }, _max: { numero: true } });
-      const cajaId = await cajaAbiertaId(tx, negocioId);
 
       return tx.venta.create({
         data: {

@@ -45,8 +45,8 @@ describe('Ventas (e2e)', () => {
   beforeAll(async () => {
     app = await crearApp();
     prisma = app.get(PrismaService);
-    dueno = await registrar(app, 'Colmado Ventas');
-    otro = await registrar(app, 'Colmado Vecino');
+    dueno = await registrar(app, 'Colmado Ventas', { conCaja: true });
+    otro = await registrar(app, 'Colmado Vecino', { conCaja: true });
 
     const email = correoUnico('cajero');
     await http()
@@ -106,7 +106,7 @@ describe('Ventas (e2e)', () => {
     });
 
     it('precios sin ITBIS: el ITBIS se suma encima', async () => {
-      const negocio = await registrar(app, 'Ferretería Sin ITBIS');
+      const negocio = await registrar(app, 'Ferretería Sin ITBIS', { conCaja: true });
       await http()
         .patch('/api/negocio')
         .set('Authorization', como(negocio))
@@ -217,7 +217,7 @@ describe('Ventas (e2e)', () => {
     });
 
     it('ventas simultáneas: números correlativos sin repetir y existencias exactas', async () => {
-      const negocio = await registrar(app, 'Colmado Concurrido');
+      const negocio = await registrar(app, 'Colmado Concurrido', { conCaja: true });
       const huevo = await crearProducto(negocio, { nombre: 'Huevo', existencias: 100 });
 
       const respuestas = await Promise.all(
@@ -235,7 +235,7 @@ describe('Ventas (e2e)', () => {
     });
 
     it('sin permiso para vender sin existencias, no vende y no deja nada a medias', async () => {
-      const negocio = await registrar(app, 'Colmado Estricto');
+      const negocio = await registrar(app, 'Colmado Estricto', { conCaja: true });
       await http()
         .patch('/api/negocio')
         .set('Authorization', como(negocio))
@@ -336,7 +336,7 @@ describe('Ventas (e2e)', () => {
 
   describe('lista de ventas', () => {
     it('lista las de hoy y el resumen no suma las anuladas', async () => {
-      const negocio = await registrar(app, 'Colmado Lista');
+      const negocio = await registrar(app, 'Colmado Lista', { conCaja: true });
       await vender(negocio, { items: [{ precioUnit: 10000 }], metodoPago: 'EFECTIVO' }).expect(201);
       const anulada = (
         await vender(negocio, { items: [{ precioUnit: 99900 }], metodoPago: 'TARJETA' }).expect(201)

@@ -85,8 +85,13 @@ describe('Caja (e2e)', () => {
   });
 
   it('el cajero abre y cierra: esperado = inicial + ventas ef. + abonos ef. − gastos ef.', async () => {
-    // Lo que pasa antes de abrir no cuenta en la caja.
-    await vender(dueno, 99900, 'EFECTIVO');
+    // Con la caja cerrada no se vende.
+    const sinCaja = await http()
+      .post('/api/ventas')
+      .set('Authorization', como(dueno))
+      .send({ items: [{ precioUnit: 99900 }], metodoPago: 'EFECTIVO' })
+      .expect(409);
+    expect(sinCaja.body).toMatchObject({ code: 'CAJA_CERRADA' });
 
     const abierta = (await abrir(cajero, 100000).expect(201)).body as CajaConResumen;
     expect(abierta).toMatchObject({
@@ -155,8 +160,8 @@ describe('Caja (e2e)', () => {
     });
     expect(await actual(dueno)).toEqual({ caja: null });
 
-    // Lo que pasa después del cierre ya no entra en esa caja ni cambia lo guardado.
-    await vender(dueno, 10000, 'EFECTIVO');
+    // Lo que pasa después del cierre (aquí, un gasto) ya no entra en esa caja ni cambia lo guardado.
+    await gastar(dueno, 10000);
     const historial = (
       await http().get('/api/caja/historial').set('Authorization', como(cajero)).expect(200)
     ).body as ListaCajas;

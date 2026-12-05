@@ -49,15 +49,20 @@ function useAlCambiarVenta() {
     void queryClient.invalidateQueries({ queryKey: ['productos'] });
     // Una venta fiada (o su anulación) cambia el saldo del cliente.
     if (venta.cliente) void queryClient.invalidateQueries({ queryKey: ['clientes'] });
+    // El resumen de la caja abierta cambia con cada venta o anulación.
+    void queryClient.invalidateQueries({ queryKey: ['caja', 'actual'] });
   };
 }
 
 export function useCrearVenta() {
   const alCambiar = useAlCambiarVenta();
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (datos: CrearVentaInput) =>
       api<VentaDatos>('/ventas', { method: 'POST', body: datos }),
     onSuccess: alCambiar,
+    // Si la cerraron mientras se cobraba, que aparezca el aviso de caja cerrada.
+    onError: () => queryClient.invalidateQueries({ queryKey: ['caja', 'actual'] }),
   });
 }
 

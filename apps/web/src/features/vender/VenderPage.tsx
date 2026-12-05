@@ -15,6 +15,8 @@ import {
   Sheet,
 } from '../../components/ui';
 import { useDebounced } from '../../lib/useDebounced';
+import { AvisoCajaCerrada } from '../caja/AvisoCajaCerrada';
+import { useCajaActual } from '../caja/caja-api';
 import { useCategorias, useProductos } from '../inventario/inventario-api';
 import { useNegocio } from '../negocio/negocio-api';
 import { articulosDe, type LineaCarrito, totalesDe, useCarrito } from './carrito';
@@ -155,6 +157,8 @@ export function VenderPage() {
   const categorias = useCategorias();
   const lista = productos.data?.pages.flatMap((p) => p.items) ?? [];
 
+  // Sin caja abierta no se vende (mientras carga, no se bloquea).
+  const cajaCerrada = useCajaActual().data?.caja === null;
   const totales = totalesDe(lineas, negocio?.preciosIncluyenItbis ?? true);
   const articulos = articulosDe(lineas);
   const enCarrito = (id: string) => lineas.find((l) => l.productoId === id)?.cantidad ?? 0;
@@ -182,6 +186,8 @@ export function VenderPage() {
           </Button>
         }
       />
+
+      {cajaCerrada && <AvisoCajaCerrada />}
 
       <div className="relative">
         <Search
@@ -299,7 +305,7 @@ export function VenderPage() {
             <ShoppingCart size={20} strokeWidth={1.75} aria-hidden />
             Carrito ({articulos})
           </Button>
-          <Button variant="cobrar" className="flex-1" onClick={cobrar}>
+          <Button variant="cobrar" className="flex-1" disabled={cajaCerrada} onClick={cobrar}>
             <span aria-live="polite">Cobrar {formatRD(totales.total)}</span>
           </Button>
         </BarraAccion>
@@ -324,7 +330,7 @@ export function VenderPage() {
                   <dd className="tabular">{formatRD(totales.itbis)}</dd>
                 </div>
               </dl>
-              <Button variant="cobrar" block onClick={cobrar}>
+              <Button variant="cobrar" block disabled={cajaCerrada} onClick={cobrar}>
                 Cobrar {formatRD(totales.total)}
               </Button>
             </div>

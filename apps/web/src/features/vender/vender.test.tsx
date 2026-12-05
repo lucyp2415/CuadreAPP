@@ -89,6 +89,8 @@ function apiVentas(rol: 'DUENO' | 'CAJERO' = 'DUENO', extra = {}, negocio = NEGO
     'GET /productos': () => json(200, pagina([REFRESCO, ARROZ])),
     'POST /ventas': () => json(201, VENTA),
     'GET /ventas/venta-1': () => json(200, VENTA),
+    // Caja abierta: solo importa que no sea null.
+    'GET /caja/actual': () => json(200, { caja: { id: 'caja-1' } }),
     ...extra,
   });
 }
@@ -203,6 +205,19 @@ describe('Vender', () => {
       recibido: null,
       descuentoPorcentaje: 12.5,
     });
+  });
+
+  it('con la caja cerrada avisa y no deja cobrar', async () => {
+    const usuario = userEvent.setup();
+    apiVentas('CAJERO', { 'GET /caja/actual': () => json(200, { caja: null }) });
+    renderApp('/vender');
+
+    expect(
+      await screen.findByText('La caja está cerrada. Ábrela para poder vender.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Abrir caja' })).toHaveAttribute('href', '/caja');
+    await usuario.click(await screen.findByRole('button', { name: /Refresco/ }));
+    expect(screen.getByRole('button', { name: /^Cobrar/ })).toBeDisabled();
   });
 
   it('sin permiso para vender sin existencias, no deja pasar de lo que hay', async () => {

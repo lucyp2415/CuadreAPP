@@ -19,6 +19,8 @@ import {
   MoneyInput,
   Opciones,
 } from '../../components/ui';
+import { AvisoCajaCerrada } from '../caja/AvisoCajaCerrada';
+import { useCajaActual } from '../caja/caja-api';
 import { SelectorCliente } from '../clientes/SelectorCliente';
 import { useNegocio } from '../negocio/negocio-api';
 import { useCrearVenta } from '../ventas/ventas-api';
@@ -41,6 +43,7 @@ export function CobroPage() {
   const lineas = useCarrito((s) => s.lineas);
   const vaciar = useCarrito((s) => s.vaciar);
   const crear = useCrearVenta();
+  const cajaCerrada = useCajaActual().data?.caja === null;
   const [recibido, setRecibido] = useState(0);
   const [cliente, setCliente] = useState<ClienteDatos | null>(null);
   const [conDescuento, setConDescuento] = useState(false);
@@ -203,13 +206,16 @@ export function CobroPage() {
         </div>
       )}
 
+      {cajaCerrada && <AvisoCajaCerrada />}
       {crear.isError && <Aviso tipo="error">{crear.error.message}</Aviso>}
 
       <BarraAccion>
         <Button
           variant="cobrar"
           block
-          disabled={falta || faltaCliente || errorDescuento !== undefined || crear.isPending}
+          disabled={
+            falta || faltaCliente || cajaCerrada || errorDescuento !== undefined || crear.isPending
+          }
           onClick={confirmar}
         >
           {crear.isPending
