@@ -4,6 +4,12 @@ import { z } from 'zod';
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  /**
+   * Interfaz donde escucha. `0.0.0.0` (IPv4) basta para el dominio público de Railway; `::`
+   * escucha también en IPv6, que necesita la red privada (`api.railway.internal`) en algunos
+   * proyectos.
+   */
+  HOST: z.string().min(1).default('0.0.0.0'),
   DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'debe ser una URL de PostgreSQL'),
   JWT_SECRET: z.string().min(32, 'debe tener al menos 32 caracteres'),
   JWT_REFRESH_SECRET: z.string().min(32, 'debe tener al menos 32 caracteres'),

@@ -11,9 +11,10 @@ async function bootstrap(): Promise<void> {
   configureApp(app);
   setupSwagger(app);
 
-  const port = app.get<ConfigService<Env, true>>(ConfigService).get('PORT', { infer: true });
-  // Railway exige escuchar en process.env.PORT y en 0.0.0.0 (sección 8).
-  await app.listen(port, '0.0.0.0');
+  const config = app.get<ConfigService<Env, true>>(ConfigService);
+  const port = config.get('PORT', { infer: true });
+  // Railway exige escuchar en process.env.PORT y en 0.0.0.0 (sección 8); HOST=:: suma IPv6.
+  await app.listen(port, config.get('HOST', { infer: true }));
   Logger.log(`API lista en http://localhost:${port}/api (docs en /api/docs)`, 'Bootstrap');
 }
 
