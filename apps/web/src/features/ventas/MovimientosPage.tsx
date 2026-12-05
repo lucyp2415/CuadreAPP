@@ -1,27 +1,15 @@
-import {
-  diaEnRD,
-  type GastoDatos,
-  type MetodoPago,
-  numeroVenta,
-  type VentaResumen,
-} from '@cuadre/shared';
+import { diaEnRD, type MetodoPago } from '@cuadre/shared';
 import { ChevronLeft, ChevronRight, Minus, Receipt as IconoTicket } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { Amount, Aviso, Badge, Chip, EmptyState, Encabezado } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Amount, Aviso, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useGastos } from '../gastos/gastos-api';
+import { FilaGasto, FilaVenta } from './FilasMovimiento';
+import { juntarMovimientos } from './movimientos';
 import { nombreMetodo } from './ticket';
 import { useVentas } from './ventas-api';
 
 const METODOS: MetodoPago[] = ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'FIADO'];
 type Tipo = 'ventas' | 'gastos';
-
-const hora = new Intl.DateTimeFormat('es-DO', {
-  timeZone: 'America/Santo_Domingo',
-  hour: 'numeric',
-  minute: '2-digit',
-  hour12: true,
-});
 
 const diaLargo = new Intl.DateTimeFormat('es-DO', {
   timeZone: 'UTC',
@@ -43,65 +31,6 @@ function nombreDia(dia: string, hoy: string): string {
   const texto = diaLargo.format(new Date(`${dia}T12:00:00Z`));
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
-
-const claseFila =
-  'flex min-h-16 items-center gap-3 border-b border-line py-3 hover:bg-surface-sunken';
-
-function FilaVenta({ venta }: { venta: VentaResumen }) {
-  const anulada = venta.estado === 'ANULADA';
-  return (
-    <li>
-      <Link to={`/ventas/${venta.id}`} className={claseFila}>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-cuerpo font-semibold">
-            Venta {numeroVenta(venta.numero)}
-            {venta.cliente && <span className="font-medium"> · {venta.cliente.nombre}</span>}
-          </span>
-          <span className="text-sm text-ink-muted tabular">
-            {hora.format(new Date(venta.creadaEn))} · {nombreMetodo(venta.metodoPago)} ·{' '}
-            {venta.lineas} {venta.lineas === 1 ? 'línea' : 'líneas'}
-          </span>
-        </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-          <Amount
-            cents={venta.total}
-            tipo={anulada ? 'neutro' : 'ingreso'}
-            className={cn(anulada && 'text-ink-muted line-through')}
-          />
-          {anulada && <Badge variant="vencido">Anulada</Badge>}
-        </span>
-        <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
-      </Link>
-    </li>
-  );
-}
-
-function FilaGasto({ gasto }: { gasto: GastoDatos }) {
-  return (
-    <li>
-      <Link to={`/gastos/${gasto.id}`} className={claseFila}>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-cuerpo font-semibold">Gasto · {gasto.concepto}</span>
-          <span className="text-sm text-ink-muted tabular">
-            {[
-              hora.format(new Date(gasto.creadoEn)),
-              nombreMetodo(gasto.metodoPago),
-              gasto.categoria,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </span>
-        </span>
-        <Amount cents={gasto.monto} tipo="gasto" />
-        <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
-      </Link>
-    </li>
-  );
-}
-
-type Movimiento =
-  | { tipo: 'venta'; fecha: string; venta: VentaResumen }
-  | { tipo: 'gasto'; fecha: string; gasto: GastoDatos };
 
 /** Pantalla 6 (sección 6): ventas y gastos por día, con filtros de tipo y de método. */
 export function MovimientosPage() {
@@ -147,22 +76,10 @@ export function MovimientosPage() {
   const error = (conVentas ? ventas.error : null) ?? (conGastos ? gastos.error : null);
   const listo = (!conVentas || ventas.data) && (!conGastos || gastos.data);
 
-  const movimientos: Movimiento[] = [
-    ...(conVentas
-      ? (ventas.data?.ventas ?? []).map((v) => ({
-          tipo: 'venta' as const,
-          fecha: v.creadaEn,
-          venta: v,
-        }))
-      : []),
-    ...(conGastos
-      ? (gastos.data?.gastos ?? []).map((g) => ({
-          tipo: 'gasto' as const,
-          fecha: g.creadoEn,
-          gasto: g,
-        }))
-      : []),
-  ].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const movimientos = juntarMovimientos(
+    conVentas ? ventas.data?.ventas : undefined,
+    conGastos ? gastos.data?.gastos : undefined,
+  );
 
   const botonDia =
     'flex h-12 w-12 items-center justify-center rounded-md border border-line-strong hover:bg-surface-sunken disabled:opacity-40';

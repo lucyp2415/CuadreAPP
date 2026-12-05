@@ -1,13 +1,19 @@
-import { ChevronRight, Settings, Users, Wallet } from 'lucide-react';
+import { BarChart3, ChevronRight, Settings, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 
-/** Menú "Más": Reportes se suma en la Fase 6. */
+/** Menú "Más". */
 const OPCIONES = [
   {
     to: '/caja',
     label: 'Caja',
     detalle: 'Abrir, cerrar y cuadrar el efectivo',
     icon: Wallet,
+  },
+  {
+    to: '/reportes',
+    label: 'Reportes',
+    detalle: 'Ventas, gastos y productos por fechas',
+    icon: BarChart3,
   },
   {
     to: '/clientes',

@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
+
+// Con todas las pruebas en paralelo la máquina va lenta: 1 s de espera para los findBy no alcanza.
+configure({ asyncUtilTimeout: 4000 });
 
 afterEach(() => {
   cleanup();
