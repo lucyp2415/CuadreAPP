@@ -46,10 +46,31 @@ export function enlaceWhatsAppA(telefono: string, mensaje: string): string {
   const numero = telefono.startsWith('+') ? telefono.slice(1) : `1${telefono}`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
+
+/** Correo opcional (para promociones): vacío se guarda como `null`. */
+export const emailOpcionalSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254, 'Ese correo es demasiado largo.')
+  .transform((valor) => (valor === '' ? null : valor))
+  .pipe(z.email('Ese correo no parece válido. Revisa que tenga @ y un dominio.').nullable())
+  .nullable()
+  .optional();
+
+/** Nombre para mostrar: nombre y apellido (si lo tiene). */
+export function nombreCliente(cliente: { nombre: string; apellido?: string | null }): string {
+  return cliente.apellido ? `${cliente.nombre} ${cliente.apellido}` : cliente.nombre;
+}
+
+/** Ficha del cliente: solo el nombre es obligatorio (así se crea rápido al fiar o vender). */
 export const crearClienteSchema = z.strictObject(
   {
     nombre: textoRequerido('Escribe el nombre del cliente.', 80),
+    apellido: textoOpcional(80),
     telefono: telefonoSchema,
+    email: emailOpcionalSchema,
+    direccion: textoOpcional(200),
     nota: textoOpcional(200),
   },
   { error: 'Hay un campo que no se puede usar aquí.' },
@@ -60,7 +81,10 @@ export type CrearCliente = z.output<typeof crearClienteSchema>;
 export const actualizarClienteSchema = z.strictObject(
   {
     nombre: textoRequerido('Escribe el nombre del cliente.', 80).optional(),
+    apellido: textoOpcional(80),
     telefono: telefonoSchema,
+    email: emailOpcionalSchema,
+    direccion: textoOpcional(200),
     nota: textoOpcional(200),
     /** `false` desactiva al cliente (no se borra); `true` lo activa de nuevo. */
     activo: z.boolean().optional(),
@@ -116,7 +140,10 @@ export type CrearAbono = z.output<typeof crearAbonoSchema>;
 export interface ClienteDatos {
   id: string;
   nombre: string;
+  apellido: string | null;
   telefono: string | null;
+  email: string | null;
+  direccion: string | null;
   nota: string | null;
   /** Desactivado: no aparece para fiarle, pero conserva su historial y su saldo. */
   activo: boolean;

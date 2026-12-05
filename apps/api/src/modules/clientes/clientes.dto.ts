@@ -12,7 +12,10 @@ import { EstadoVenta, METODOS_DINERO, type MetodoDinero } from '@cuadre/shared';
 export class ClienteDto implements ClienteDatos {
   @ApiProperty() id: string;
   @ApiProperty({ example: 'Rosa Peña' }) nombre: string;
+  @ApiProperty({ type: String, nullable: true, example: 'Peña' }) apellido: string | null;
   @ApiProperty({ type: String, nullable: true, example: '8095550123' }) telefono: string | null;
+  @ApiProperty({ type: String, nullable: true, example: 'rosa@correo.com' }) email: string | null;
+  @ApiProperty({ type: String, nullable: true }) direccion: string | null;
   @ApiProperty({ type: String, nullable: true }) nota: string | null;
   @ApiProperty({ description: 'false = desactivado (no se le puede fiar)' }) activo: boolean;
   @ApiProperty({

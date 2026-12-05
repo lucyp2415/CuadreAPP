@@ -130,7 +130,11 @@ model Cliente {
   id        String  @id @default(cuid())
   negocioId String
   nombre    String
+  apellido  String?
   telefono  String?
+  /// Para enviarle promociones.
+  email     String?
+  direccion String?
   nota      String?
   /// Los clientes no se borran: se desactivan (su historial de fiado se conserva).
   activo    Boolean @default(true)

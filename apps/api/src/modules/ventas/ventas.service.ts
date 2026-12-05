@@ -11,6 +11,7 @@ import {
   type PagoVenta,
   type ListaVentas,
   MONTO_MAXIMO,
+  nombreCliente,
   porcentajeACentesimas,
   rangoUtcDeDias,
   type TasaItbis,
@@ -39,7 +40,7 @@ const VENTA_SELECT = {
   estado: true,
   motivoAnulacion: true,
   usuario: { select: { id: true, nombre: true } },
-  cliente: { select: { id: true, nombre: true } },
+  cliente: { select: { id: true, nombre: true, apellido: true } },
   vendedor: { select: { id: true, nombre: true } },
 } as const;
 
@@ -69,8 +70,20 @@ function partes(pagos: { metodo: MetodoPago; monto: number }[]): PagoVenta[] {
   });
 }
 
+/** El cliente va con su nombre completo (nombre y apellido). */
+function refCliente(
+  c: { id: string; nombre: string; apellido: string | null } | null,
+): VentaDatos['cliente'] {
+  return c ? { id: c.id, nombre: nombreCliente(c) } : null;
+}
+
 function aDatos(v: VentaFila): VentaDatos {
-  return { ...v, pagos: partes(v.pagos), creadaEn: v.creadaEn.toISOString() };
+  return {
+    ...v,
+    cliente: refCliente(v.cliente),
+    pagos: partes(v.pagos),
+    creadaEn: v.creadaEn.toISOString(),
+  };
 }
 
 const ventaNoEncontrada = () =>
@@ -188,6 +201,7 @@ export class VentasService {
     ]);
     const ventas: VentaResumen[] = filas.map(({ _count, ...v }) => ({
       ...v,
+      cliente: refCliente(v.cliente),
       pagos: partes(v.pagos),
       creadaEn: v.creadaEn.toISOString(),
       lineas: _count.items,
@@ -430,7 +444,7 @@ export class VentasService {
     if (!clienteId) return null;
     const cliente = await tx.cliente.findFirst({
       where: { id: clienteId, negocioId },
-      select: { nombre: true, activo: true },
+      select: { nombre: true, apellido: true, activo: true },
     });
     if (!cliente) {
       throw new AppException(
@@ -443,7 +457,7 @@ export class VentasService {
       throw new AppException(
         HttpStatus.CONFLICT,
         'CLIENTE_INACTIVO',
-        `${cliente.nombre} está desactivado. Actívalo para fiarle.`,
+        `${nombreCliente(cliente)} está desactivado. Actívalo en Clientes para usarlo en una venta.`,
       );
     }
     return clienteId;

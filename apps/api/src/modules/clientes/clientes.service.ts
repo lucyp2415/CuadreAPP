@@ -18,7 +18,10 @@ type Db = Pick<PrismaService, 'venta' | 'abono'> | Prisma.TransactionClient;
 const CLIENTE_SELECT = {
   id: true,
   nombre: true,
+  apellido: true,
   telefono: true,
+  email: true,
+  direccion: true,
   nota: true,
   activo: true,
 } as const;
@@ -84,11 +87,17 @@ export class ClientesService {
       const digitos = buscar.replace(/\D/g, '');
       where.OR = [
         { nombre: { contains: buscar, mode: 'insensitive' } },
+        { apellido: { contains: buscar, mode: 'insensitive' } },
+        { email: { contains: buscar, mode: 'insensitive' } },
         ...(digitos.length >= 3 ? [{ telefono: { contains: digitos } }] : []),
       ];
     }
     const [clientes, saldos] = await Promise.all([
-      this.prisma.cliente.findMany({ where, select: CLIENTE_SELECT, orderBy: { nombre: 'asc' } }),
+      this.prisma.cliente.findMany({
+        where,
+        select: CLIENTE_SELECT,
+        orderBy: [{ nombre: 'asc' }, { apellido: 'asc' }],
+      }),
       saldosDeClientes(this.prisma, negocioId),
     ]);
     const conSaldo = clientes.map((c) => ({ ...c, saldo: saldos.get(c.id) ?? 0 }));
@@ -111,7 +120,10 @@ export class ClientesService {
       data: {
         negocioId,
         nombre: datos.nombre,
+        apellido: datos.apellido ?? null,
         telefono: datos.telefono ?? null,
+        email: datos.email ?? null,
+        direccion: datos.direccion ?? null,
         nota: datos.nota ?? null,
       },
       select: CLIENTE_SELECT,
