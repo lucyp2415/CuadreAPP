@@ -1,0 +1,68 @@
+import { ApiProperty } from '@nestjs/swagger';
+import {
+  EstadoVenta,
+  type ListaVentas,
+  MetodoPago,
+  type VentaDatos,
+  type VentaItemDatos,
+  type VentaResumen,
+} from '@cuadre/shared';
+
+/** Clases solo para documentar las respuestas en Swagger; los tipos reales vienen de `@cuadre/shared`. */
+class RefDto {
+  @ApiProperty({ example: 'clx0000000000000000000000' })
+  id: string;
+
+  @ApiProperty({ example: 'Rosa Peña' })
+  nombre: string;
+}
+
+class VentaItemDto implements VentaItemDatos {
+  @ApiProperty() id: string;
+  @ApiProperty({ type: String, nullable: true, description: '`null` en venta libre' })
+  productoId: string | null;
+  @ApiProperty({ example: 'Refresco Rojo 20 oz' }) nombre: string;
+  @ApiProperty({ example: 2 }) cantidad: number;
+  @ApiProperty({ description: 'Centavos', example: 5900 }) precioUnit: number;
+  @ApiProperty({ description: 'ITBIS de la línea en centavos', example: 1800 }) itbis: number;
+  @ApiProperty({ description: 'Importe de la línea con ITBIS, en centavos', example: 11800 })
+  total: number;
+}
+
+class VentaBaseDto implements Omit<VentaDatos, 'items'> {
+  @ApiProperty() id: string;
+  @ApiProperty({ description: 'Correlativo por negocio (#0001)', example: 1 }) numero: number;
+  @ApiProperty({ format: 'date-time' }) creadaEn: string;
+  @ApiProperty({ enum: Object.values(MetodoPago) }) metodoPago: MetodoPago;
+  @ApiProperty({ description: 'Centavos, sin ITBIS', example: 10000 }) subtotal: number;
+  @ApiProperty({ description: 'Centavos', example: 1800 }) itbis: number;
+  @ApiProperty({ description: 'Centavos', example: 0 }) descuento: number;
+  @ApiProperty({ description: 'Centavos', example: 11800 }) total: number;
+  @ApiProperty({ type: Number, nullable: true, description: 'Efectivo entregado (centavos)' })
+  recibido: number | null;
+  @ApiProperty({ type: Number, nullable: true, description: 'Centavos' }) devuelta: number | null;
+  @ApiProperty({ enum: Object.values(EstadoVenta) }) estado: EstadoVenta;
+  @ApiProperty({ type: String, nullable: true }) motivoAnulacion: string | null;
+  @ApiProperty({ type: RefDto }) usuario: RefDto;
+  @ApiProperty({ type: RefDto, nullable: true }) cliente: RefDto | null;
+}
+
+export class VentaDto extends VentaBaseDto implements VentaDatos {
+  @ApiProperty({ type: [VentaItemDto] }) items: VentaItemDto[];
+}
+
+class VentaResumenDto extends VentaBaseDto implements VentaResumen {
+  @ApiProperty({ example: 3 }) lineas: number;
+}
+
+class ResumenDto {
+  @ApiProperty({ description: 'Ventas completadas', example: 12 }) cantidad: number;
+  @ApiProperty({ description: 'Total de las completadas, en centavos', example: 254000 })
+  total: number;
+  @ApiProperty({ example: 1 }) anuladas: number;
+}
+
+export class ListaVentasDto implements ListaVentas {
+  @ApiProperty({ type: [VentaResumenDto] }) ventas: VentaResumenDto[];
+  @ApiProperty({ type: ResumenDto }) resumen: ResumenDto;
+}

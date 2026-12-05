@@ -7,6 +7,7 @@ import { HealthModule } from './modules/health/health.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
 import { ProductosModule } from './modules/productos/productos.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
+import { VentasModule } from './modules/ventas/ventas.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -20,6 +21,7 @@ import { PrismaModule } from './prisma/prisma.module';
     UsuariosModule,
     CategoriasModule,
     ProductosModule,
+    VentasModule,
   ],
 })
 export class AppModule {}
