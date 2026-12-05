@@ -23,6 +23,8 @@ export default tseslint.config(
       '**/node_modules/**',
       'apps/api/src/generated/**',
       'apps/api/prisma/migrations/**',
+      // Infraestructura de Railway: la valida `railway config plan`, no el tsconfig de la app.
+      '.railway/**',
     ],
   },
   js.configs.recommended,
