@@ -1,0 +1,158 @@
+import { z } from 'zod';
+import { type EstadoVenta, MetodoPago } from '../enums';
+import { textoOpcional, textoRequerido } from './comunes';
+import { centavosSchema } from './productos';
+
+/**
+ * Teléfono dominicano: se guardan solo los 10 dígitos (809/829/849 + 7).
+ * Acepta guiones, espacios, paréntesis y el prefijo +1 o 1.
+ */
+export const telefonoSchema = z
+  .string()
+  .trim()
+  .transform((valor) => valor.replace(/[\s\-().]/g, '').replace(/^\+?1(?=\d{10}$)/, ''))
+  .refine((valor) => valor === '' || /^8[024]9\d{7}$/.test(valor), {
+    error: 'Escribe un teléfono de 10 dígitos que empiece con 809, 829 u 849.',
+  })
+  .transform((valor) => (valor === '' ? null : valor))
+  .nullable()
+  .optional();
+
+/** `8095550123` → `809-555-0123`. */
+export function formatTelefono(telefono: string): string {
+  return telefono.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
+}
+
+/** Enlace de WhatsApp a un teléfono dominicano con un mensaje prellenado. */
+export function enlaceWhatsAppA(telefono: string, mensaje: string): string {
+  return `https://wa.me/1${telefono}?text=${encodeURIComponent(mensaje)}`;
+}
+
+export const crearClienteSchema = z.strictObject(
+  {
+    nombre: textoRequerido('Escribe el nombre del cliente.', 80),
+    telefono: telefonoSchema,
+    nota: textoOpcional(200),
+  },
+  { error: 'Hay un campo que no se puede usar aquí.' },
+);
+export type CrearClienteInput = z.input<typeof crearClienteSchema>;
+export type CrearCliente = z.output<typeof crearClienteSchema>;
+
+export const actualizarClienteSchema = z.strictObject(
+  {
+    nombre: textoRequerido('Escribe el nombre del cliente.', 80).optional(),
+    telefono: telefonoSchema,
+    nota: textoOpcional(200),
+  },
+  { error: 'Hay un campo que no se puede usar aquí.' },
+);
+export type ActualizarClienteInput = z.input<typeof actualizarClienteSchema>;
+export type ActualizarCliente = z.output<typeof actualizarClienteSchema>;
+
+/** Query de `GET /clientes?buscar=&deudores=`. */
+export const listarClientesSchema = z.object({
+  buscar: z.string().trim().max(80).optional(),
+  deudores: z
+    .enum(['true', 'false'], { error: 'deudores es true o false.' })
+    .transform((valor) => valor === 'true')
+    .optional(),
+});
+export type ListarClientes = z.output<typeof listarClientesSchema>;
+
+/** Métodos con los que se puede pagar un abono o un gasto (nunca fiado). */
+export const METODOS_DINERO = [
+  MetodoPago.EFECTIVO,
+  MetodoPago.TARJETA,
+  MetodoPago.TRANSFERENCIA,
+] as const;
+export type MetodoDinero = (typeof METODOS_DINERO)[number];
+
+export const metodoDineroSchema = z.enum(METODOS_DINERO, {
+  error: 'Elige efectivo, tarjeta o transferencia.',
+});
+
+/** `POST /fiado/abonos`. */
+export const crearAbonoSchema = z.strictObject(
+  {
+    clienteId: z.string({ error: 'Elige el cliente.' }).trim().min(1, 'Elige el cliente.').max(40),
+    monto: centavosSchema('Escribe el monto del abono.').min(
+      1,
+      'El abono tiene que ser mayor que cero.',
+    ),
+    metodoPago: metodoDineroSchema,
+  },
+  { error: 'Hay un campo que no se puede usar aquí.' },
+);
+export type CrearAbonoInput = z.input<typeof crearAbonoSchema>;
+export type CrearAbono = z.output<typeof crearAbonoSchema>;
+
+// ── Respuestas ────────────────────────────────────────────────────────────────
+
+export interface ClienteDatos {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+  nota: string | null;
+  /** Fiados − abonos, en centavos (derivado). Negativo = saldo a favor del cliente. */
+  saldo: number;
+}
+
+export interface AbonoDatos {
+  id: string;
+  clienteId: string;
+  monto: number;
+  metodoPago: MetodoDinero;
+  creadoEn: string;
+}
+
+/** Abono recién registrado, con el saldo que le queda al cliente. */
+export interface AbonoRespuesta {
+  abono: AbonoDatos;
+  saldo: number;
+}
+
+/** Una línea del estado de cuenta, de la más vieja a la más nueva. */
+export type MovimientoCuenta =
+  | {
+      tipo: 'FIADO';
+      id: string;
+      fecha: string;
+      numero: number;
+      monto: number;
+      estado: EstadoVenta;
+      /** Saldo después de este movimiento (las anuladas no lo cambian). */
+      saldo: number;
+    }
+  | {
+      tipo: 'ABONO';
+      id: string;
+      fecha: string;
+      monto: number;
+      metodoPago: MetodoDinero;
+      saldo: number;
+    };
+
+export interface EstadoCuenta {
+  cliente: ClienteDatos;
+  /** Suma de ventas fiadas no anuladas. */
+  fiado: number;
+  abonado: number;
+  saldo: number;
+  movimientos: MovimientoCuenta[];
+}
+
+export interface ListaDeudores {
+  deudores: ClienteDatos[];
+  /** Suma de los saldos pendientes. */
+  total: number;
+}
+
+/** Mensaje de recordatorio de fiado para WhatsApp. */
+export function mensajeRecordatorio(cliente: string, negocio: string, saldoTexto: string): string {
+  return (
+    `Hola, ${cliente}. Te saluda ${negocio}. ` +
+    `Te recordamos que tienes un balance pendiente de ${saldoTexto}. ` +
+    '¡Gracias por tu preferencia!'
+  );
+}
