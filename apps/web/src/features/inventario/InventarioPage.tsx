@@ -1,9 +1,8 @@
 import { formatRD, type ProductoDatos } from '@cuadre/shared';
 import { ChevronRight, PackageOpen, Plus, Search, Tags, TriangleAlert } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { Aviso, Badge, Button, EmptyState, Encabezado } from '../../components/ui';
-import { cn } from '../../lib/cn';
+import { Aviso, Badge, Button, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useDebounced } from '../../lib/useDebounced';
 import { useSesion } from '../auth/sesion';
 import {
@@ -56,32 +55,6 @@ function ContenidoFila({ producto }: { producto: ProductoDatos }) {
         )}
       </span>
     </>
-  );
-}
-
-function Chip({
-  activo,
-  onClick,
-  children,
-}: {
-  activo: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={activo}
-      onClick={onClick}
-      className={cn(
-        'flex h-12 shrink-0 items-center gap-1 rounded-full border px-4 text-etiqueta whitespace-nowrap transition',
-        activo
-          ? 'border-brand bg-brand-soft text-brand-ink'
-          : 'border-line-strong text-ink hover:bg-surface-sunken',
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

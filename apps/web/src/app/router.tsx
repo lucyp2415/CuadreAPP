@@ -6,13 +6,16 @@ import { RaizSesion, RequiereSesion, SoloDueno, SoloSinSesion } from '../feature
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegistroPage } from '../features/auth/RegistroPage';
 import { InicioPage } from '../features/inicio/InicioPage';
-import { ProximamentePage } from '../features/inicio/ProximamentePage';
 import { CategoriasPage } from '../features/inventario/CategoriasPage';
 import { InventarioPage } from '../features/inventario/InventarioPage';
 import { ProductoNuevoPage } from '../features/inventario/ProductoNuevoPage';
 import { ProductoPage } from '../features/inventario/ProductoPage';
 import { MasPage } from '../features/mas/MasPage';
 import { UsuariosPage } from '../features/usuarios/UsuariosPage';
+import { CobroPage } from '../features/vender/CobroPage';
+import { VenderPage } from '../features/vender/VenderPage';
+import { MovimientosPage } from '../features/ventas/MovimientosPage';
+import { VentaPage } from '../features/ventas/VentaPage';
 import { AppLayout } from './AppLayout';
 
 const DevUiPage = lazy(() => import('../features/dev-ui/DevUiPage'));
@@ -36,8 +39,10 @@ export const rutas: RouteObject[] = [
             element: <AppLayout />,
             children: [
               { path: '/', element: <InicioPage /> },
-              { path: '/vender', element: <ProximamentePage titulo="Vender" /> },
-              { path: '/movimientos', element: <ProximamentePage titulo="Movimientos" /> },
+              { path: '/vender', element: <VenderPage /> },
+              { path: '/vender/cobro', element: <CobroPage /> },
+              { path: '/ventas/:id', element: <VentaPage /> },
+              { path: '/movimientos', element: <MovimientosPage /> },
               { path: '/inventario', element: <InventarioPage /> },
               {
                 element: <SoloDueno redirigirA="/inventario" />,

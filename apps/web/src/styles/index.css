@@ -142,3 +142,22 @@
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Imprimir el ticket: solo se ve el bloque .imprimible (pantalla Venta completada). */
+@media print {
+  body:has(.imprimible) * {
+    visibility: hidden;
+  }
+  .imprimible,
+  .imprimible * {
+    visibility: visible;
+  }
+  .imprimible {
+    position: absolute;
+    inset: 0 auto auto 0;
+  }
+  .imprimible article {
+    box-shadow: none;
+    border: 0;
+  }
+}

@@ -1,0 +1,130 @@
+import { formatRD, type MetodoPago } from '@cuadre/shared';
+import { useState } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { Navigate, useNavigate } from 'react-router';
+import { Aviso, BarraAccion, Button, Encabezado, MoneyInput, Opciones } from '../../components/ui';
+import { useNegocio } from '../negocio/negocio-api';
+import { useCrearVenta } from '../ventas/ventas-api';
+import { itemsParaApi, totalesDe, useCarrito } from './carrito';
+
+type MetodoCobro = Exclude<MetodoPago, 'FIADO'>;
+
+const METODOS = [
+  { valor: 'EFECTIVO', label: 'Efectivo' },
+  { valor: 'TARJETA', label: 'Tarjeta' },
+  { valor: 'TRANSFERENCIA', label: 'Transferencia' },
+] satisfies { valor: MetodoCobro; label: string }[];
+
+/** Billetes para tocar en vez de escribir (el total exacto va primero). */
+const BILLETES = [10000, 20000, 50000, 100000, 200000];
+
+/** Pantalla 4 (sección 6): método de pago, efectivo recibido y devuelta. */
+export function CobroPage() {
+  const navigate = useNavigate();
+  const negocio = useNegocio().data;
+  const lineas = useCarrito((s) => s.lineas);
+  const vaciar = useCarrito((s) => s.vaciar);
+  const crear = useCrearVenta();
+  const [recibido, setRecibido] = useState(0);
+
+  const { register, control } = useForm<{ metodo: MetodoCobro }>({
+    defaultValues: { metodo: 'EFECTIVO' },
+  });
+  const metodo = useWatch({ control, name: 'metodo' });
+
+  if (lineas.length === 0 && !crear.isSuccess) return <Navigate to="/vender" replace />;
+
+  const { total, subtotal, itbis } = totalesDe(lineas, negocio?.preciosIncluyenItbis ?? true);
+  const efectivo = metodo === 'EFECTIVO';
+  // Sin escribir nada se asume el monto exacto.
+  const entregado = recibido === 0 ? total : recibido;
+  const falta = efectivo && entregado < total;
+  const devuelta = efectivo && !falta ? entregado - total : 0;
+
+  const confirmar = () => {
+    crear.mutate(
+      {
+        items: itemsParaApi(lineas),
+        metodoPago: metodo,
+        recibido: efectivo ? entregado : null,
+      },
+      {
+        onSuccess: (venta) => {
+          vaciar();
+          void navigate(`/ventas/${venta.id}`, { replace: true, state: { nueva: true } });
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Encabezado titulo="Cobrar" volverA="/vender" volverLabel="Volver a la venta" />
+
+      <section
+        aria-label="Total a cobrar"
+        className="flex flex-col items-center gap-1 rounded-lg border border-line bg-surface-raised px-4 py-5 shadow-card"
+      >
+        <span className="text-etiqueta text-ink-muted">Total</span>
+        <span aria-live="polite" className="text-monto-xl tabular">
+          {formatRD(total)}
+        </span>
+        <span className="text-sm text-ink-muted tabular">
+          Subtotal {formatRD(subtotal)} · ITBIS {formatRD(itbis)}
+        </span>
+      </section>
+
+      <Opciones
+        legend="¿Cómo te pagaron?"
+        opciones={METODOS}
+        registro={register('metodo')}
+        columnas={2}
+        hint="Fiado estará disponible cuando agregues clientes."
+      />
+
+      {efectivo && (
+        <div className="flex flex-col gap-3">
+          <div
+            role="group"
+            aria-label="Billetes"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+          >
+            {[total, ...BILLETES.filter((b) => b > total)].slice(0, 4).map((monto, i) => (
+              <Button
+                key={monto}
+                variant="secondary"
+                className="shrink-0"
+                onClick={() => {
+                  setRecibido(monto);
+                }}
+              >
+                {i === 0 ? 'Exacto' : formatRD(monto)}
+              </Button>
+            ))}
+          </div>
+          <MoneyInput label="Efectivo recibido" value={recibido} onChange={setRecibido} />
+          <p aria-live="polite" className="flex items-baseline justify-between gap-3">
+            {falta ? (
+              <span className="text-cuerpo font-semibold text-danger-ink">
+                Faltan {formatRD(total - entregado)}
+              </span>
+            ) : (
+              <>
+                <span className="text-cuerpo font-semibold">Devuelta</span>
+                <span className="text-titulo-1 tabular">{formatRD(devuelta)}</span>
+              </>
+            )}
+          </p>
+        </div>
+      )}
+
+      {crear.isError && <Aviso tipo="error">{crear.error.message}</Aviso>}
+
+      <BarraAccion>
+        <Button variant="cobrar" block disabled={falta || crear.isPending} onClick={confirmar}>
+          {crear.isPending ? 'Registrando…' : `Confirmar venta ${formatRD(total)}`}
+        </Button>
+      </BarraAccion>
+    </div>
+  );
+}

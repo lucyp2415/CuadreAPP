@@ -1,0 +1,290 @@
+import type { ListaVentas, Pagina, ProductoDatos, VentaDatos } from '@cuadre/shared';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  apiFalsa,
+  cuerpoEnviado,
+  json,
+  NEGOCIO,
+  reiniciarSesion,
+  renderApp,
+  sesionDe,
+} from '../../test/api-falsa';
+import { textoTicket } from '../ventas/ticket';
+import { useCarrito } from './carrito';
+
+function producto(datos: Partial<ProductoDatos> = {}): ProductoDatos {
+  return {
+    id: 'prod-1',
+    nombre: 'Refresco Rojo',
+    codigo: null,
+    categoria: null,
+    precio: 5900,
+    costo: null,
+    itbis: 18,
+    existencias: 10,
+    imagenUrl: null,
+    activo: true,
+    ...datos,
+  };
+}
+
+const REFRESCO = producto();
+const ARROZ = producto({
+  id: 'prod-2',
+  nombre: 'Arroz Libra',
+  precio: 3250,
+  itbis: 0,
+  existencias: 1,
+});
+
+function pagina(items: ProductoDatos[]): Pagina<ProductoDatos> {
+  return { items, total: items.length, pagina: 1, porPagina: 30 };
+}
+
+const VENTA: VentaDatos = {
+  id: 'venta-1',
+  numero: 7,
+  creadaEn: '2026-12-04T18:30:00.000Z',
+  metodoPago: 'EFECTIVO',
+  subtotal: 13250,
+  itbis: 1800,
+  descuento: 0,
+  total: 15050,
+  recibido: 20000,
+  devuelta: 4950,
+  estado: 'COMPLETADA',
+  motivoAnulacion: null,
+  usuario: { id: 'usr-1', nombre: 'Rosa Peña' },
+  cliente: null,
+  items: [
+    {
+      id: 'i1',
+      productoId: 'prod-1',
+      nombre: 'Refresco Rojo',
+      cantidad: 2,
+      precioUnit: 5900,
+      itbis: 1800,
+      total: 11800,
+    },
+    {
+      id: 'i2',
+      productoId: 'prod-2',
+      nombre: 'Arroz Libra',
+      cantidad: 1,
+      precioUnit: 3250,
+      itbis: 0,
+      total: 3250,
+    },
+  ],
+};
+
+function apiVentas(rol: 'DUENO' | 'CAJERO' = 'DUENO', extra = {}, negocio = NEGOCIO) {
+  return apiFalsa({
+    'POST /auth/refresh': () => json(200, { ...sesionDe(rol), negocio }),
+    'GET /negocio': () => json(200, negocio),
+    'GET /categorias': () => json(200, []),
+    'GET /productos': () => json(200, pagina([REFRESCO, ARROZ])),
+    'POST /ventas': () => json(201, VENTA),
+    'GET /ventas/venta-1': () => json(200, VENTA),
+    ...extra,
+  });
+}
+
+describe('Vender', () => {
+  beforeEach(() => {
+    reiniciarSesion();
+    useCarrito.getState().vaciar();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('arma el carrito, cobra en efectivo con devuelta y muestra el ticket', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiVentas();
+    const { router } = renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Arroz Libra/ }));
+    expect(within(productos).getByLabelText('2 en el carrito')).toBeInTheDocument();
+
+    // 2 × 59.00 + 32.50 (precios con ITBIS incluido).
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar RD$ 150.50' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/vender/cobro');
+    });
+
+    await usuario.click(screen.getByRole('button', { name: 'RD$ 200.00' }));
+    expect(screen.getByText('RD$ 49.50')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 150.50' }));
+
+    expect(await screen.findByRole('heading', { name: '¡Venta registrada!' })).toBeInTheDocument();
+    expect(cuerpoEnviado(fetch, 'POST /ventas')).toEqual({
+      items: [
+        { productoId: 'prod-1', cantidad: 2 },
+        { productoId: 'prod-2', cantidad: 1 },
+      ],
+      metodoPago: 'EFECTIVO',
+      recibido: 20000,
+    });
+
+    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #0007' });
+    expect(within(ticket).getByText('RD$ 18.00')).toBeInTheDocument();
+    expect(within(ticket).getByText('RD$ 150.50')).toBeInTheDocument();
+    expect(within(ticket).getByText('RD$ 49.50')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Compartir por WhatsApp' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
+    );
+    expect(useCarrito.getState().lineas).toEqual([]);
+  });
+
+  it('agrega una venta libre y cobra con tarjeta sin devuelta', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiVentas('CAJERO');
+    renderApp('/vender');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Venta libre' }));
+    const hoja = screen.getByRole('dialog', { name: 'Venta libre' });
+    await usuario.click(within(hoja).getByRole('button', { name: '2' }));
+    await usuario.click(within(hoja).getByRole('button', { name: '5' }));
+    await usuario.click(within(hoja).getByRole('button', { name: 'Agregar RD$ 25.00' }));
+
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar RD$ 25.00' }));
+    await usuario.click(await screen.findByRole('radio', { name: 'Tarjeta' }));
+    expect(screen.queryByText('Devuelta')).not.toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 25.00' }));
+
+    await screen.findByRole('heading', { name: '¡Venta registrada!' });
+    expect(cuerpoEnviado(fetch, 'POST /ventas')).toEqual({
+      items: [{ nombre: 'Venta libre', precioUnit: 2500, itbis: 0, cantidad: 1 }],
+      metodoPago: 'TARJETA',
+      recibido: null,
+    });
+    // El cajero no anula.
+    expect(screen.queryByRole('button', { name: 'Anular venta' })).not.toBeInTheDocument();
+  });
+
+  it('sin permiso para vender sin existencias, no deja pasar de lo que hay', async () => {
+    const usuario = userEvent.setup();
+    apiVentas('DUENO', {}, { ...NEGOCIO, permitirVentaSinStock: false });
+    renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Arroz Libra/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Arroz Libra/ }));
+    expect(screen.getByText('Solo hay 1 de Arroz Libra.')).toBeInTheDocument();
+    expect(within(productos).getByLabelText('1 en el carrito')).toBeInTheDocument();
+  });
+
+  it('muestra el error del servidor y deja el carrito como estaba', async () => {
+    const usuario = userEvent.setup();
+    apiVentas('DUENO', {
+      'POST /ventas': () =>
+        json(409, {
+          statusCode: 409,
+          code: 'SIN_EXISTENCIAS',
+          message: 'No hay suficiente Refresco Rojo: quedan 0.',
+        }),
+    });
+    renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar RD$ 59.00' }));
+    await usuario.click(await screen.findByRole('button', { name: 'Confirmar venta RD$ 59.00' }));
+
+    expect(
+      await screen.findByText('No hay suficiente Refresco Rojo: quedan 0.'),
+    ).toBeInTheDocument();
+    expect(useCarrito.getState().lineas).toHaveLength(1);
+  });
+});
+
+describe('Movimientos y anulación', () => {
+  beforeEach(() => {
+    reiniciarSesion();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lista las ventas del día con el resumen y entra al detalle', async () => {
+    const usuario = userEvent.setup();
+    const { items: _items, ...resumen } = VENTA;
+    const lista: ListaVentas = {
+      ventas: [{ ...resumen, lineas: 2 }],
+      resumen: { cantidad: 1, total: 15050, anuladas: 0 },
+    };
+    const fetch = apiVentas('DUENO', { 'GET /ventas': () => json(200, lista) });
+    const { router } = renderApp('/movimientos');
+
+    const resumenDia = await screen.findByRole('region', { name: 'Resumen del día' });
+    expect(within(resumenDia).getByText('150.50')).toBeInTheDocument();
+    expect(within(resumenDia).getByText('+')).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole('button', { name: 'Tarjeta' }));
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalledWith(
+        expect.stringContaining('metodo=TARJETA'),
+        expect.anything(),
+      );
+    });
+
+    await usuario.click(screen.getByRole('link', { name: /Venta #0007/ }));
+    expect(router.state.location.pathname).toBe('/ventas/venta-1');
+    expect(await screen.findByRole('heading', { name: 'Venta #0007' })).toBeInTheDocument();
+  });
+
+  it('el dueño anula con motivo', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiVentas('DUENO', {
+      'POST /ventas/venta-1/anular': () =>
+        json(200, { ...VENTA, estado: 'ANULADA', motivoAnulacion: 'Devolvió el refresco' }),
+    });
+    renderApp('/ventas/venta-1');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Anular venta' }));
+    const hoja = screen.getByRole('dialog', { name: 'Anular venta' });
+    await usuario.click(within(hoja).getByRole('button', { name: 'Anular venta' }));
+    expect(within(hoja).getByText('Escribe por qué anulas la venta.')).toBeInTheDocument();
+
+    await usuario.type(within(hoja).getByLabelText('Motivo'), 'Devolvió el refresco');
+    await usuario.click(within(hoja).getByRole('button', { name: 'Anular venta' }));
+
+    expect(await screen.findByText('VENTA ANULADA')).toBeInTheDocument();
+    expect(screen.getByText('Anulada. Motivo: Devolvió el refresco')).toBeInTheDocument();
+    expect(cuerpoEnviado(fetch, 'POST /ventas/venta-1/anular')).toEqual({
+      motivo: 'Devolvió el refresco',
+    });
+  });
+});
+
+describe('textoTicket', () => {
+  it('arma el ticket para WhatsApp con ITBIS y devuelta', () => {
+    expect(textoTicket(VENTA, NEGOCIO)).toBe(
+      [
+        '*Colmado Doña Rosa*',
+        'Venta #0007 · 04/12/2026, 2:30 p. m.',
+        '',
+        '2 × Refresco Rojo … RD$ 118.00',
+        '1 × Arroz Libra … RD$ 32.50',
+        '',
+        'Subtotal: RD$ 132.50',
+        'ITBIS: RD$ 18.00',
+        '*Total: RD$ 150.50*',
+        'Pago: Efectivo',
+        'Efectivo: RD$ 200.00',
+        'Devuelta: RD$ 49.50',
+        '',
+        'Gracias por su compra · Hecho con Cuadre',
+      ].join('\n'),
+    );
+  });
+});

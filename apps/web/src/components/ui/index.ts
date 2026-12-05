@@ -4,6 +4,7 @@ export { Badge, type BadgeProps, type BadgeVariant } from './Badge';
 export { BarraAccion, type BarraAccionProps } from './BarraAccion';
 export { BottomNav, type BottomNavProps } from './BottomNav';
 export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Chip, type ChipProps } from './Chip';
 export { CuadreSimbolo, type CuadreSimboloProps } from './CuadreSimbolo';
 export { Dialogo, type DialogoProps } from './Dialogo';
 export { EmptyState, type EmptyStateProps } from './EmptyState';

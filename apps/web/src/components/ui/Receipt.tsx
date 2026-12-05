@@ -29,6 +29,8 @@ export interface ReceiptProps {
   recibido?: number | null;
   devuelta?: number | null;
   cliente?: string | null;
+  /** Venta anulada: el ticket lo dice arriba, en texto (no solo con color). */
+  anulada?: boolean;
   className?: string;
 }
 
@@ -72,6 +74,7 @@ export function Receipt({
   recibido,
   devuelta,
   cliente,
+  anulada = false,
   className,
 }: ReceiptProps) {
   return (
@@ -90,6 +93,11 @@ export function Receipt({
         {negocio.telefono && <p>Tel. {negocio.telefono}</p>}
       </header>
 
+      {anulada && (
+        <p className="mt-3 rounded-sm border border-danger bg-danger-soft py-1 text-center font-bold text-danger-ink">
+          VENTA ANULADA
+        </p>
+      )}
       <div className={separador} />
       <Linea
         izquierda={`Venta #${String(numero).padStart(4, '0')}`}

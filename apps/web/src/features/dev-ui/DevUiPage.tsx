@@ -7,6 +7,7 @@ import {
   Badge,
   BottomNav,
   Button,
+  Chip,
   CuadreSimbolo,
   Dialogo,
   EmptyState,
@@ -214,6 +215,17 @@ function Catalogo({ tema }: { tema: 'claro' | 'oscuro' }) {
         <Tarjeta titulo="Existencias">
           <p className="text-cuerpo text-ink-muted">Contenido de la tarjeta.</p>
         </Tarjeta>
+      </Seccion>
+
+      <Seccion titulo="Chip">
+        <div className="flex flex-wrap gap-2">
+          <Chip activo onClick={() => undefined}>
+            Todos
+          </Chip>
+          <Chip activo={false} onClick={() => undefined}>
+            Bebidas
+          </Chip>
+        </div>
       </Seccion>
 
       <Seccion titulo="EmptyState">
