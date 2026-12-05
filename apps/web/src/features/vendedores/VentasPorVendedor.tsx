@@ -56,7 +56,7 @@ export function VentasPorVendedor({
                   <span
                     className="block h-2 rounded-full bg-brand"
                     style={{
-                      width: `${String(maximo > 0 ? Math.max(2, (v.totalVendido / maximo) * 100) : 0)}%`,
+                      width: `${String(maximo > 0 && v.totalVendido > 0 ? Math.max(2, (v.totalVendido / maximo) * 100) : 0)}%`,
                     }}
                   />
                 </span>
