@@ -1,4 +1,6 @@
+import { PackageOpen } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
 import {
   Amount,
   Aviso,
@@ -6,13 +8,19 @@ import {
   BottomNav,
   Button,
   CuadreSimbolo,
+  Dialogo,
+  EmptyState,
+  Encabezado,
   Input,
   MoneyInput,
+  Opciones,
   ProductTile,
   Receipt,
+  Select,
   Sheet,
   SideNav,
   Switch,
+  Tarjeta,
   ThemeToggle,
 } from '../../components/ui';
 import { cn } from '../../lib/cn';
@@ -32,6 +40,8 @@ function Catalogo({ tema }: { tema: 'claro' | 'oscuro' }) {
   const [recibido, setRecibido] = useState(100000);
   const [enCarrito, setEnCarrito] = useState(2);
   const [incluyeItbis, setIncluyeItbis] = useState(true);
+  const [dialogoAbierto, setDialogoAbierto] = useState(false);
+  const { register } = useForm({ defaultValues: { itbis: '18' } });
 
   return (
     <div className="flex flex-col gap-6">
@@ -168,6 +178,77 @@ function Catalogo({ tema }: { tema: 'claro' | 'oscuro' }) {
           onChange={() => undefined}
           disabled
         />
+      </Seccion>
+
+      <Seccion titulo="Select">
+        <Select label="Categoría" defaultValue="bebidas">
+          <option value="">Sin categoría</option>
+          <option value="bebidas">Bebidas</option>
+          <option value="viveres">Víveres</option>
+        </Select>
+        <Select label="Categoría" error="Esa categoría no existe en tu negocio.">
+          <option value="">Sin categoría</option>
+        </Select>
+      </Seccion>
+
+      <Seccion titulo="Opciones">
+        <Opciones
+          legend="ITBIS"
+          columnas={2}
+          opciones={[
+            { valor: '0', label: 'Sin ITBIS', detalle: 'Exento (0 %)' },
+            { valor: '18', label: 'Con ITBIS', detalle: '18 %' },
+          ]}
+          registro={register('itbis')}
+          hint="Tus precios ya incluyen el ITBIS."
+        />
+      </Seccion>
+
+      <Seccion titulo="Encabezado y Tarjeta">
+        <Encabezado
+          titulo="Refresco Rojo 20 oz"
+          volverA="/dev/ui"
+          volverLabel="Volver"
+          accion={<Button variant="secondary">Editar</Button>}
+        />
+        <Tarjeta titulo="Existencias">
+          <p className="text-cuerpo text-ink-muted">Contenido de la tarjeta.</p>
+        </Tarjeta>
+      </Seccion>
+
+      <Seccion titulo="EmptyState">
+        <EmptyState
+          icon={PackageOpen}
+          titulo="Todavía no tienes productos"
+          accion={<Button>Agregar producto</Button>}
+        >
+          Agrega lo que vendes con su precio y cuántos tienes.
+        </EmptyState>
+      </Seccion>
+
+      <Seccion titulo="Dialogo">
+        <Button
+          variant="danger"
+          onClick={() => {
+            setDialogoAbierto(true);
+          }}
+        >
+          Desactivar producto
+        </Button>
+        <Dialogo
+          open={dialogoAbierto}
+          titulo="¿Desactivar Refresco Rojo?"
+          confirmar="Desactivar"
+          peligro
+          onConfirmar={() => {
+            setDialogoAbierto(false);
+          }}
+          onCerrar={() => {
+            setDialogoAbierto(false);
+          }}
+        >
+          Ya no saldrá en el inventario ni al vender.
+        </Dialogo>
       </Seccion>
 
       <Seccion titulo="BottomNav">
