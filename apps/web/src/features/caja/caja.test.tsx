@@ -147,7 +147,7 @@ describe('Caja', () => {
     expect(recibo).toHaveTextContent('CIERRE DE CAJA');
     expect(recibo).toHaveTextContent('Cerró: Cajero');
     expect(recibo).toHaveTextContent('Tarjeta (1)RD$ 400.00');
-    expect(recibo).toHaveTextContent('Total vendido (3 ventas)RD$ 800.00');
+    expect(recibo).toHaveTextContent('Total vendidoRD$ 800.003 ventas en el turno');
     expect(recibo).toHaveTextContent('Diferencia (FALTANTE)−RD$ 25.00');
     const imprimir = vi.fn();
     vi.stubGlobal('print', imprimir);

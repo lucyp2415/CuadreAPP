@@ -82,11 +82,8 @@ export function ReciboCierre({
           />
         ))
       )}
-      <Linea
-        izquierda={`Total vendido (${ventas(r.cantidadVentas)})`}
-        derecha={formatRD(r.totalVentas)}
-        fuerte
-      />
+      <Linea izquierda="Total vendido" derecha={formatRD(r.totalVentas)} fuerte />
+      <p>{ventas(r.cantidadVentas)} en el turno</p>
       {/* Una venta combinada cuenta en cada uno de sus métodos. */}
       {r.ventas.reduce((n, v) => n + v.cantidad, 0) > r.cantidadVentas && (
         <p className="mt-1 text-ink-muted">Un pago combinado suma su parte a cada método.</p>
