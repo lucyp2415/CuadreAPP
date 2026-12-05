@@ -222,7 +222,10 @@ describe('Movimientos y anulación', () => {
       ventas: [{ ...resumen, lineas: 2 }],
       resumen: { cantidad: 1, total: 15050, anuladas: 0 },
     };
-    const fetch = apiVentas('DUENO', { 'GET /ventas': () => json(200, lista) });
+    const fetch = apiVentas('DUENO', {
+      'GET /ventas': () => json(200, lista),
+      'GET /gastos': () => json(200, { gastos: [], resumen: { cantidad: 0, total: 0 } }),
+    });
     const { router } = renderApp('/movimientos');
 
     const resumenDia = await screen.findByRole('region', { name: 'Resumen del día' });

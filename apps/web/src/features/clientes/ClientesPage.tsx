@@ -1,0 +1,184 @@
+import { type ClienteDatos, formatRD, formatTelefono } from '@cuadre/shared';
+import { ChevronRight, Search, UserPlus, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Amount, Aviso, Badge, Button, Chip, EmptyState, Encabezado } from '../../components/ui';
+import { useDebounced } from '../../lib/useDebounced';
+import { useClientes, useDeudores } from './clientes-api';
+import { ClienteFormSheet } from './ClienteFormSheet';
+
+function iniciales(nombre: string): string {
+  return nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p.charAt(0).toUpperCase())
+    .join('');
+}
+
+/** Etiqueta del saldo: "Debe RD$ …", "A favor RD$ …" o "Al día" (texto, no solo color). */
+export function EtiquetaSaldo({ saldo }: { saldo: number }) {
+  if (saldo > 0) return <Badge variant="fiado">Debe {formatRD(saldo)}</Badge>;
+  if (saldo < 0) return <Badge variant="pagado">A favor {formatRD(-saldo)}</Badge>;
+  return <Badge variant="neutral">Al día</Badge>;
+}
+
+function FilaCliente({ cliente }: { cliente: ClienteDatos }) {
+  return (
+    <li>
+      <Link
+        to={`/clientes/${cliente.id}`}
+        className="flex min-h-16 items-center gap-3 border-b border-line py-3 hover:bg-surface-sunken"
+      >
+        <span
+          aria-hidden
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-mango-soft text-etiqueta font-bold text-mango-ink"
+        >
+          {iniciales(cliente.nombre)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="truncate text-cuerpo font-semibold">{cliente.nombre}</span>
+          {cliente.telefono && (
+            <span className="text-sm text-ink-muted tabular">
+              {formatTelefono(cliente.telefono)}
+            </span>
+          )}
+        </span>
+        <EtiquetaSaldo saldo={cliente.saldo} />
+        <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
+      </Link>
+    </li>
+  );
+}
+
+/** Pantalla 9 (sección 6): deudores con su saldo y lista de clientes. */
+export function ClientesPage() {
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const todos = params.get('ver') === 'todos';
+  const [texto, setTexto] = useState('');
+  const buscar = useDebounced(texto.trim());
+  const [nuevo, setNuevo] = useState(false);
+
+  const deudores = useDeudores();
+  const clientes = useClientes(buscar, todos || buscar !== '');
+  const lista = todos || buscar ? clientes : null;
+
+  const ver = (valor: 'deben' | 'todos') => {
+    setParams(valor === 'todos' ? { ver: 'todos' } : {}, { replace: true });
+  };
+
+  const filas: ClienteDatos[] | undefined = lista ? lista.data : deudores.data?.deudores;
+  const cargando = lista ? lista.isPending : deudores.isPending;
+  const error = lista ? lista.error : deudores.error;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Encabezado
+        titulo="Clientes y fiado"
+        volverA="/mas"
+        volverLabel="Volver a Más"
+        accion={
+          <Button
+            onClick={() => {
+              setNuevo(true);
+            }}
+          >
+            <UserPlus size={20} strokeWidth={1.75} aria-hidden />
+            Nuevo
+          </Button>
+        }
+      />
+
+      <section
+        aria-label="Fiado por cobrar"
+        className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
+      >
+        <span className="flex flex-col">
+          <span className="text-etiqueta">Por cobrar</span>
+          <span className="text-sm text-ink-muted tabular">
+            {deudores.data
+              ? `${String(deudores.data.deudores.length)} ${deudores.data.deudores.length === 1 ? 'cliente debe' : 'clientes deben'}`
+              : 'Calculando…'}
+          </span>
+        </span>
+        <Amount cents={deudores.data?.total ?? 0} />
+      </section>
+
+      <div className="relative">
+        <Search
+          size={20}
+          strokeWidth={1.75}
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-muted"
+        />
+        <input
+          type="search"
+          aria-label="Buscar cliente por nombre o teléfono"
+          placeholder="Buscar por nombre o teléfono"
+          value={texto}
+          onChange={(e) => {
+            setTexto(e.target.value);
+          }}
+          className="h-12 w-full rounded-md border border-line-strong bg-surface-raised pr-3 pl-10 text-cuerpo text-ink placeholder:text-ink-muted"
+        />
+      </div>
+
+      {!buscar && (
+        <div role="group" aria-label="Ver" className="flex gap-2">
+          <Chip
+            activo={!todos}
+            onClick={() => {
+              ver('deben');
+            }}
+          >
+            Deben
+          </Chip>
+          <Chip
+            activo={todos}
+            onClick={() => {
+              ver('todos');
+            }}
+          >
+            Todos
+          </Chip>
+        </div>
+      )}
+
+      {error ? (
+        <Aviso tipo="error">{error.message}</Aviso>
+      ) : cargando || !filas ? (
+        <p className="py-8 text-center text-cuerpo text-ink-muted">Cargando clientes…</p>
+      ) : filas.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          titulo={
+            buscar
+              ? 'No hay clientes con ese nombre'
+              : todos
+                ? 'Aún no tienes clientes'
+                : 'Nadie te debe'
+          }
+        >
+          {!buscar && !todos ? 'Cuando vendas fiado, el cliente aparece aquí.' : undefined}
+        </EmptyState>
+      ) : (
+        <ul aria-label="Clientes">
+          {filas.map((c) => (
+            <FilaCliente key={c.id} cliente={c} />
+          ))}
+        </ul>
+      )}
+
+      <ClienteFormSheet
+        open={nuevo}
+        onClose={() => {
+          setNuevo(false);
+        }}
+        onGuardado={(cliente) => {
+          void navigate(`/clientes/${cliente.id}`);
+        }}
+      />
+    </div>
+  );
+}

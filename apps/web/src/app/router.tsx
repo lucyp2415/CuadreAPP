@@ -5,6 +5,10 @@ import { BienvenidaPage } from '../features/auth/BienvenidaPage';
 import { RaizSesion, RequiereSesion, SoloDueno, SoloSinSesion } from '../features/auth/guardias';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegistroPage } from '../features/auth/RegistroPage';
+import { ClientePage } from '../features/clientes/ClientePage';
+import { ClientesPage } from '../features/clientes/ClientesPage';
+import { GastoPage } from '../features/gastos/GastoPage';
+import { NuevoGastoPage } from '../features/gastos/NuevoGastoPage';
 import { InicioPage } from '../features/inicio/InicioPage';
 import { CategoriasPage } from '../features/inventario/CategoriasPage';
 import { InventarioPage } from '../features/inventario/InventarioPage';
@@ -43,6 +47,10 @@ export const rutas: RouteObject[] = [
               { path: '/vender/cobro', element: <CobroPage /> },
               { path: '/ventas/:id', element: <VentaPage /> },
               { path: '/movimientos', element: <MovimientosPage /> },
+              { path: '/gastos/nuevo', element: <NuevoGastoPage /> },
+              { path: '/gastos/:id', element: <GastoPage /> },
+              { path: '/clientes', element: <ClientesPage /> },
+              { path: '/clientes/:id', element: <ClientePage /> },
               { path: '/inventario', element: <InventarioPage /> },
               {
                 element: <SoloDueno redirigirA="/inventario" />,

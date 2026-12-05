@@ -20,9 +20,10 @@ const CLAVES = {
   detalle: (id: string) => ['ventas', 'detalle', id] as const,
 };
 
-export function useVentas(filtros: FiltrosVentas) {
+export function useVentas(filtros: FiltrosVentas, habilitado = true) {
   return useQuery({
     queryKey: CLAVES.lista(filtros),
+    enabled: habilitado,
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ desde: filtros.desde, hasta: filtros.hasta });
       if (filtros.metodo) params.set('metodo', filtros.metodo);
@@ -38,7 +39,7 @@ export function useVenta(id: string) {
   });
 }
 
-/** Tras vender o anular cambian las existencias: se refrescan productos y ventas. */
+/** Tras vender o anular cambian las existencias (y el fiado): se refresca lo afectado. */
 function useAlCambiarVenta() {
   const queryClient = useQueryClient();
   return (venta: VentaDatos) => {
@@ -46,6 +47,8 @@ function useAlCambiarVenta() {
     // Solo las listas: el detalle ya quedó con la respuesta.
     void queryClient.invalidateQueries({ queryKey: [...CLAVES.ventas, 'lista'] });
     void queryClient.invalidateQueries({ queryKey: ['productos'] });
+    // Una venta fiada (o su anulación) cambia el saldo del cliente.
+    if (venta.cliente) void queryClient.invalidateQueries({ queryKey: ['clientes'] });
   };
 }
 

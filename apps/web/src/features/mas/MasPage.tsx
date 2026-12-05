@@ -1,10 +1,16 @@
-import { ChevronRight, Settings } from 'lucide-react';
+import { ChevronRight, Settings, Users } from 'lucide-react';
 import { Link } from 'react-router';
 
 /**
- * Menú "Más": aquí se suman Clientes y fiado, Caja y Reportes en sus fases.
+ * Menú "Más": aquí se suman Caja y Reportes en sus fases.
  */
 const OPCIONES = [
+  {
+    to: '/clientes',
+    label: 'Clientes y fiado',
+    detalle: 'Quién te debe, abonos y recordatorios',
+    icon: Users,
+  },
   { to: '/ajustes', label: 'Ajustes', detalle: 'Negocio, ITBIS, tema y sesión', icon: Settings },
 ];
 

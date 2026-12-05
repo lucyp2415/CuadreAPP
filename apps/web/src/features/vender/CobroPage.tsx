@@ -1,19 +1,19 @@
-import { formatRD, type MetodoPago } from '@cuadre/shared';
+import { type ClienteDatos, formatRD, type MetodoPago } from '@cuadre/shared';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
 import { Aviso, BarraAccion, Button, Encabezado, MoneyInput, Opciones } from '../../components/ui';
+import { SelectorCliente } from '../clientes/SelectorCliente';
 import { useNegocio } from '../negocio/negocio-api';
 import { useCrearVenta } from '../ventas/ventas-api';
 import { itemsParaApi, totalesDe, useCarrito } from './carrito';
-
-type MetodoCobro = Exclude<MetodoPago, 'FIADO'>;
 
 const METODOS = [
   { valor: 'EFECTIVO', label: 'Efectivo' },
   { valor: 'TARJETA', label: 'Tarjeta' },
   { valor: 'TRANSFERENCIA', label: 'Transferencia' },
-] satisfies { valor: MetodoCobro; label: string }[];
+  { valor: 'FIADO', label: 'Fiado', detalle: 'Lo paga después' },
+] satisfies { valor: MetodoPago; label: string; detalle?: string }[];
 
 /** Billetes para tocar en vez de escribir (el total exacto va primero). */
 const BILLETES = [10000, 20000, 50000, 100000, 200000];
@@ -26,8 +26,9 @@ export function CobroPage() {
   const vaciar = useCarrito((s) => s.vaciar);
   const crear = useCrearVenta();
   const [recibido, setRecibido] = useState(0);
+  const [cliente, setCliente] = useState<ClienteDatos | null>(null);
 
-  const { register, control } = useForm<{ metodo: MetodoCobro }>({
+  const { register, control } = useForm<{ metodo: MetodoPago }>({
     defaultValues: { metodo: 'EFECTIVO' },
   });
   const metodo = useWatch({ control, name: 'metodo' });
@@ -40,6 +41,8 @@ export function CobroPage() {
   const entregado = recibido === 0 ? total : recibido;
   const falta = efectivo && entregado < total;
   const devuelta = efectivo && !falta ? entregado - total : 0;
+  const fiado = metodo === 'FIADO';
+  const faltaCliente = fiado && !cliente;
 
   const confirmar = () => {
     crear.mutate(
@@ -47,6 +50,7 @@ export function CobroPage() {
         items: itemsParaApi(lineas),
         metodoPago: metodo,
         recibido: efectivo ? entregado : null,
+        ...(fiado && cliente ? { clienteId: cliente.id } : {}),
       },
       {
         onSuccess: (venta) => {
@@ -79,8 +83,9 @@ export function CobroPage() {
         opciones={METODOS}
         registro={register('metodo')}
         columnas={2}
-        hint="Fiado estará disponible cuando agregues clientes."
       />
+
+      {fiado && <SelectorCliente cliente={cliente} onCambiar={setCliente} />}
 
       {efectivo && (
         <div className="flex flex-col gap-3">
@@ -121,8 +126,17 @@ export function CobroPage() {
       {crear.isError && <Aviso tipo="error">{crear.error.message}</Aviso>}
 
       <BarraAccion>
-        <Button variant="cobrar" block disabled={falta || crear.isPending} onClick={confirmar}>
-          {crear.isPending ? 'Registrando…' : `Confirmar venta ${formatRD(total)}`}
+        <Button
+          variant="cobrar"
+          block
+          disabled={falta || faltaCliente || crear.isPending}
+          onClick={confirmar}
+        >
+          {crear.isPending
+            ? 'Registrando…'
+            : fiado
+              ? `Fiar ${formatRD(total)}${cliente ? ` a ${cliente.nombre.split(' ')[0] ?? ''}` : ''}`
+              : `Confirmar venta ${formatRD(total)}`}
         </Button>
       </BarraAccion>
     </div>
