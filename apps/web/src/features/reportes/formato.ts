@@ -5,12 +5,16 @@ export function fechaCorta(dia: string): string {
   return corta.format(new Date(`${dia}T12:00:00Z`));
 }
 
-/** Monto para el eje: `RD$ 950`, `RD$ 12 mil`, `RD$ 1.5 M` (centavos de entrada). */
-export function montoCompacto(cents: number): string {
+/**
+ * Monto corto para un eje: `RD$ 950`, `RD$ 12 mil`, `RD$ 1.5 M` (centavos de entrada). Sin
+ * `conMoneda` queda solo el número (`950`, `12 mil`) cuando el espacio es poco.
+ */
+export function montoCompacto(cents: number, conMoneda = true): string {
   const pesos = Math.abs(cents) / 100;
+  const prefijo = conMoneda ? 'RD$ ' : '';
   if (pesos >= 1_000_000) {
-    return `RD$ ${(pesos / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 1 })} M`;
+    return `${prefijo}${(pesos / 1_000_000).toLocaleString('en-US', { maximumFractionDigits: 1 })} M`;
   }
-  if (pesos >= 10_000) return `RD$ ${Math.round(pesos / 1000).toLocaleString('en-US')} mil`;
-  return `RD$ ${Math.round(pesos).toLocaleString('en-US')}`;
+  if (pesos >= 10_000) return `${prefijo}${Math.round(pesos / 1000).toLocaleString('en-US')} mil`;
+  return `${prefijo}${Math.round(pesos).toLocaleString('en-US')}`;
 }

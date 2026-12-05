@@ -36,9 +36,16 @@ function EstadoCaja() {
           {abierta ? 'Caja abierta' : 'La caja está cerrada'}
         </span>
         <span className="text-sm text-ink-muted tabular">
-          {abierta
-            ? `Efectivo esperado ${formatRD(abierta.resumen.efectivoEsperado)}`
-            : 'Ábrela para empezar a vender'}
+          {abierta ? (
+            <>
+              Efectivo esperado{' '}
+              <span className="whitespace-nowrap">
+                {formatRD(abierta.resumen.efectivoEsperado)}
+              </span>
+            </>
+          ) : (
+            'Ábrela para empezar a vender'
+          )}
         </span>
       </span>
       <span className="text-sm font-bold">{abierta ? 'Ver caja' : 'Abrir caja'}</span>

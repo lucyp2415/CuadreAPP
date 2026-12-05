@@ -3,7 +3,9 @@ import { type PointerEvent, useId, useState } from 'react';
 import { fechaCorta, montoCompacto } from './formato';
 
 const ALTO = 200;
-const MARGEN = { arriba: 12, abajo: 22, izquierda: 52, derecha: 8 };
+const MARGEN = { arriba: 12, abajo: 22, izquierda: 44, derecha: 8 };
+/** Un tope del eje tan cerca del cero que su etiqueta lo taparía no se rotula. */
+const SEPARACION_MINIMA = 16;
 const ANCHO = 360;
 
 /** Columna con la punta redondeada (4px) y la base recta, creciendo desde la línea base. */
@@ -65,6 +67,7 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
 
   return (
     <figure className="flex flex-col gap-2" aria-labelledby={idTitulo}>
+      <p className="text-sm text-ink-muted">Montos en RD$.</p>
       <figcaption id={idTitulo} className="sr-only">
         Ventas y gastos por día. Los valores están en la tabla de abajo.
       </figcaption>
@@ -88,14 +91,14 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
           }}
         >
           {/* Eje: tope de ventas, cero y tope de gastos. */}
-          {maxVentas > 0 && (
+          {maxVentas > 0 && base - MARGEN.arriba >= SEPARACION_MINIMA && (
             <text
               x={MARGEN.izquierda - 6}
               y={MARGEN.arriba + 4}
               textAnchor="end"
               className="fill-ink-muted text-nota"
             >
-              +{montoCompacto(maxVentas)}
+              +{montoCompacto(maxVentas, false)}
             </text>
           )}
           <text
@@ -106,7 +109,7 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
           >
             0
           </text>
-          {maxGastos > 0 && (
+          {maxGastos > 0 && ALTO - MARGEN.abajo - base >= SEPARACION_MINIMA && (
             <text
               x={MARGEN.izquierda - 6}
               y={ALTO - MARGEN.abajo}
@@ -114,7 +117,7 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
               className="fill-ink-muted text-nota"
             >
               {SIGNO_MENOS}
-              {montoCompacto(maxGastos)}
+              {montoCompacto(maxGastos, false)}
             </text>
           )}
 
