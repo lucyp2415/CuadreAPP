@@ -31,7 +31,6 @@ import { useNegocio } from '../negocio/negocio-api';
 import { nombreMetodo } from '../ventas/ticket';
 import { useAbonar, useEliminarCliente, useEstadoCuenta } from './clientes-api';
 import { ClienteFormSheet } from './ClienteFormSheet';
-import { EtiquetaSaldo } from './ClientesPage';
 
 function AbonoSheet({
   clienteId,
@@ -232,10 +231,9 @@ export function ClientePage() {
         aria-label="Saldo"
         className="flex flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-etiqueta">{saldo < 0 ? 'Saldo a favor' : 'Debe'}</span>
-          <EtiquetaSaldo saldo={saldo} />
-        </div>
+        <span className="text-etiqueta">
+          {saldo > 0 ? 'Debe' : saldo < 0 ? 'Saldo a favor' : 'Al día: no debe nada'}
+        </span>
         <Amount cents={Math.abs(saldo)} size="xl" />
         <dl className="grid grid-cols-2 gap-2 text-sm text-ink-muted">
           <div>

@@ -75,7 +75,7 @@ export function ClientesPage() {
   return (
     <div className="flex flex-col gap-4">
       <Encabezado
-        titulo="Clientes y fiado"
+        titulo="Clientes"
         volverA="/mas"
         volverLabel="Volver a Más"
         accion={

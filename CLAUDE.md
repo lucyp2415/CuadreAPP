@@ -72,6 +72,15 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Fechas**: `diaEnRD()` y `rangoUtcDeDias()` (`packages/shared/src/fechas.ts`); RD es UTC−4 fijo.
 - **Web**: carrito en Zustand (`features/vender/carrito.ts`); `/vender` → `/vender/cobro` → `/ventas/:id` (ticket, WhatsApp `wa.me`, `window.print()` con CSS `.imprimible`). Movimientos usa `?dia=&metodo=` en la URL.
 
+## Notas técnicas (Fase 4: gastos, clientes y fiado)
+
+- **Saldo de fiado** = ventas `FIADO` `COMPLETADA` − abonos, calculado siempre con `saldosDeClientes()` (`modules/clientes/clientes.service.ts`); no hay columna de saldo. Anular una venta fiada la saca del saldo sola.
+- **Abonos** (`POST /fiado/abonos`): bloquean la fila del cliente (`FOR UPDATE`); no pueden pasar del saldo (409 `ABONO_MAYOR_QUE_SALDO`) ni hacerse sin deuda (409 `SIN_DEUDA`). Nunca con método FIADO.
+- **Clientes**: dueño y cajero crean, ven y abonan; solo el dueño edita o borra, y solo se borra un cliente sin ventas ni abonos. Teléfono dominicano guardado en 10 dígitos; el recordatorio va a `wa.me/1<teléfono>`.
+- **Gastos**: dueño y cajero registran; solo el dueño corrige o borra (auditado `EDITAR_GASTO` / `ELIMINAR_GASTO`). Categorías sugeridas en `CATEGORIAS_GASTO` (texto libre en BD).
+- Ventas, gastos y abonos se ligan a la caja abierta si existe (Fase 5).
+- **Web**: `/clientes`, `/clientes/:id`, `/gastos/nuevo`, `/gastos/:id`; Movimientos junta ventas y gastos (`?tipo=&metodo=&dia=`). En el cobro, FIADO abre `SelectorCliente` (buscar o crear al momento).
+
 ## Reglas que no se negocian
 
 - **Dinero en centavos enteros** (`Int`), nunca float. Formato solo en UI: `RD$ 1,250.00`. **El backend recalcula todos los totales** y es la autoridad.
