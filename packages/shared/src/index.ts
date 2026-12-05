@@ -11,3 +11,4 @@ export * from './schemas/clientes';
 export * from './schemas/gastos';
 export * from './fechas';
 export * from './schemas/caja';
+export * from './schemas/reportes';

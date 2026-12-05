@@ -10,6 +10,7 @@ import { ProductosModule } from './modules/productos/productos.module';
 import { ClientesModule } from './modules/clientes/clientes.module';
 import { FiadoModule } from './modules/fiado/fiado.module';
 import { GastosModule } from './modules/gastos/gastos.module';
+import { ReportesModule } from './modules/reportes/reportes.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { VentasModule } from './modules/ventas/ventas.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -30,6 +31,7 @@ import { PrismaModule } from './prisma/prisma.module';
     FiadoModule,
     GastosModule,
     CajaModule,
+    ReportesModule,
   ],
 })
 export class AppModule {}

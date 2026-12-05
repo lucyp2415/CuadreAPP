@@ -9,6 +9,7 @@ import {
   type HistorialCaja,
   type ListaCajas,
   type MetodoPago,
+  ORDEN_METODOS,
   type ResumenCaja,
 } from '@cuadre/shared';
 import type { UsuarioToken } from '../../common/auth/usuario-token';
@@ -48,8 +49,6 @@ const cajaYaAbierta = () =>
     'CAJA_YA_ABIERTA',
     'Ya hay una caja abierta. Ciérrala antes de abrir otra.',
   );
-
-const ORDEN_METODOS: MetodoPago[] = ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'FIADO'];
 
 /** Lo que entró y salió de la caja, desde los movimientos ligados a ella. */
 async function calcularResumen(

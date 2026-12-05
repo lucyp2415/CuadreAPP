@@ -96,7 +96,8 @@ export const anularVentaSchema = z.strictObject(
 export type AnularVentaInput = z.input<typeof anularVentaSchema>;
 export type AnularVenta = z.output<typeof anularVentaSchema>;
 
-const fechaSchema = z
+/** Día `AAAA-MM-DD` (de Santo Domingo). */
+export const fechaSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Usa fechas como 2026-12-04.')
   .refine((f) => !Number.isNaN(Date.parse(`${f}T00:00:00Z`)), 'Esa fecha no existe.');

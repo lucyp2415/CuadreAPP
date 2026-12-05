@@ -163,6 +163,8 @@ model VentaItem {
   precioUnit Int
   itbis      Int
   total      Int
+  /// Costo unitario del producto al momento de vender (para la ganancia estimada); null si no tenía.
+  costoUnit  Int?
 
   venta    Venta     @relation(fields: [ventaId], references: [id], onDelete: Cascade)
   producto Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)

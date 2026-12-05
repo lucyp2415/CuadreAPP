@@ -28,3 +28,17 @@ export function rangoUtcDeDias(desde: string, hasta: string): { inicio: Date; fi
   fin.setUTCDate(fin.getUTCDate() + 1);
   return { inicio, fin };
 }
+
+/** `dia` (`AAAA-MM-DD`) más `n` días. */
+export function sumarDias(dia: string, n: number): string {
+  const fecha = new Date(`${dia}T00:00:00Z`);
+  fecha.setUTCDate(fecha.getUTCDate() + n);
+  return fecha.toISOString().slice(0, 10);
+}
+
+/** Todos los días de `desde` a `hasta`, inclusive. */
+export function diasEntre(desde: string, hasta: string): string[] {
+  const dias: string[] = [];
+  for (let dia = desde; dia <= hasta; dia = sumarDias(dia, 1)) dias.push(dia);
+  return dias;
+}

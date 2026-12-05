@@ -137,6 +137,7 @@ export class VentasService {
               precioUnit: l.precioUnit,
               itbis: l.itbis,
               total: l.total,
+              costoUnit: lineas[i]?.costoUnit ?? null,
             })),
           },
         },
@@ -249,7 +250,7 @@ export class VentasService {
     negocioId: string,
     datos: CrearVenta,
     permitirSinStock: boolean,
-  ): Promise<(LineaConPrecio & { productoId: string | null })[]> {
+  ): Promise<(LineaConPrecio & { productoId: string | null; costoUnit: number | null })[]> {
     const porProducto = new Map<string, number>();
     for (const item of datos.items) {
       if ('productoId' in item) {
@@ -259,7 +260,7 @@ export class VentasService {
 
     const productos = await tx.producto.findMany({
       where: { id: { in: [...porProducto.keys()] }, negocioId, activo: true },
-      select: { id: true, nombre: true, precio: true, itbis: true, existencias: true },
+      select: { id: true, nombre: true, precio: true, costo: true, itbis: true, existencias: true },
     });
     const porId = new Map(productos.map((p) => [p.id, p]));
     if (porId.size !== porProducto.size) {
@@ -304,6 +305,7 @@ export class VentasService {
           nombre: p.nombre,
           cantidad: item.cantidad,
           precioUnit: p.precio,
+          costoUnit: p.costo,
           tasa,
         };
       }
@@ -312,6 +314,7 @@ export class VentasService {
         nombre: item.nombre,
         cantidad: item.cantidad,
         precioUnit: item.precioUnit,
+        costoUnit: null,
         tasa: item.itbis,
       };
     });
