@@ -3,7 +3,7 @@ import { type PointerEvent, useId, useState } from 'react';
 import { fechaCorta, montoCompacto } from './formato';
 
 const ALTO = 200;
-const MARGEN = { arriba: 12, abajo: 22, izquierda: 44, derecha: 8 };
+const MARGEN = { arriba: 12, abajo: 22, izquierda: 52, derecha: 8 };
 /** Un tope del eje tan cerca del cero que su etiqueta lo taparía no se rotula. */
 const SEPARACION_MINIMA = 16;
 const ANCHO = 360;
