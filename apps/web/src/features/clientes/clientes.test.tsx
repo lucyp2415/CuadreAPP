@@ -444,6 +444,39 @@ describe('Clientes y fiado', () => {
     });
   });
 
+  it('el dueño descarga la lista de clientes para Excel', async () => {
+    const usuario = userEvent.setup();
+    const crearUrl = vi.fn(() => 'blob:clientes');
+    // jsdom no crea URLs de blobs; afterEach (unstubAllGlobals) devuelve el URL de siempre.
+    vi.stubGlobal(
+      'URL',
+      class extends URL {
+        static override createObjectURL = crearUrl;
+        static override revokeObjectURL = vi.fn();
+      },
+    );
+    const clic = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    api('DUENO', {
+      'GET /clientes': () => json(200, [ROSA, { ...JUAN, email: 'juan@correo.com' }]),
+    });
+    renderApp('/clientes');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Descargar clientes (Excel)' }));
+    expect(await screen.findByText('Descargamos 2 clientes (1 con correo).')).toBeInTheDocument();
+    expect(crearUrl).toHaveBeenCalledTimes(1);
+    expect(clic).toHaveBeenCalledTimes(1);
+    clic.mockRestore();
+  });
+
+  it('el cajero no puede descargar la lista de clientes', async () => {
+    api('CAJERO');
+    renderApp('/clientes');
+    expect(await screen.findByRole('heading', { name: 'Clientes' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Descargar clientes (Excel)' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('en una venta normal el cliente es opcional', async () => {
     const usuario = userEvent.setup();
     useCarrito.getState().agregarLibre(5000);

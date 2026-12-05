@@ -1,11 +1,19 @@
-import { type ClienteDatos, formatRD, formatTelefono, nombreCliente } from '@cuadre/shared';
-import { ChevronRight, Search, UserPlus, Users } from 'lucide-react';
+import {
+  type ClienteDatos,
+  diaEnRD,
+  formatRD,
+  formatTelefono,
+  nombreCliente,
+} from '@cuadre/shared';
+import { ChevronRight, Download, Search, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Amount, Aviso, Badge, Button, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useDebounced } from '../../lib/useDebounced';
 import { useSesion } from '../auth/sesion';
+import { api } from '../../lib/api';
 import { useClientes, useDeudores } from './clientes-api';
+import { csvClientes, descargarArchivo } from './exportar';
 import { ClienteFormSheet } from './ClienteFormSheet';
 
 function iniciales(nombre: string): string {
@@ -67,6 +75,30 @@ export function ClientesPage() {
   const [texto, setTexto] = useState('');
   const buscar = useDebounced(texto.trim());
   const [nuevo, setNuevo] = useState(false);
+  const [descarga, setDescarga] = useState<{ tipo: 'exito' | 'error'; texto: string } | null>(null);
+  const [descargando, setDescargando] = useState(false);
+
+  /** Todos los clientes activos, con sus datos de contacto, en un archivo para Excel. */
+  const descargar = async () => {
+    setDescargando(true);
+    setDescarga(null);
+    try {
+      const todos = await api<ClienteDatos[]>('/clientes');
+      descargarArchivo(`clientes-${diaEnRD()}.csv`, csvClientes(todos), 'text/csv;charset=utf-8');
+      const conCorreo = todos.filter((c) => c.email).length;
+      setDescarga({
+        tipo: 'exito',
+        texto: `Descargamos ${String(todos.length)} ${todos.length === 1 ? 'cliente' : 'clientes'} (${String(conCorreo)} con correo).`,
+      });
+    } catch (e) {
+      setDescarga({
+        tipo: 'error',
+        texto: e instanceof Error ? e.message : 'No pudimos descargar.',
+      });
+    } finally {
+      setDescargando(false);
+    }
+  };
 
   const deudores = useDeudores();
   const conLista = todos || desactivados || buscar !== '';
@@ -161,6 +193,22 @@ export function ClientesPage() {
               Desactivados
             </Chip>
           )}
+        </div>
+      )}
+
+      {esDueno && (
+        <div className="flex flex-col gap-2">
+          <Button
+            variant="secondary"
+            disabled={descargando}
+            onClick={() => {
+              void descargar();
+            }}
+          >
+            <Download size={20} strokeWidth={1.75} aria-hidden />
+            {descargando ? 'Preparando…' : 'Descargar clientes (Excel)'}
+          </Button>
+          {descarga && <Aviso tipo={descarga.tipo}>{descarga.texto}</Aviso>}
         </div>
       )}
 
