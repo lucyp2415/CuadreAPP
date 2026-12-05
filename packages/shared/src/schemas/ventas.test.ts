@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { diaEnRD, rangoUtcDeDias } from '../fechas';
+import {
+  anularVentaSchema,
+  calcularVenta,
+  crearVentaSchema,
+  listarVentasSchema,
+  numeroVenta,
+} from './ventas';
+
+function primerMensaje(resultado: { success: boolean; error?: { issues: { message: string }[] } }) {
+  return resultado.error?.issues[0]?.message;
+}
+
+describe('calcularVenta', () => {
+  const refresco = { nombre: 'Refresco', cantidad: 2, precioUnit: 5900, tasa: 18 as const };
+  const arroz = { nombre: 'Arroz', cantidad: 3, precioUnit: 3250, tasa: 0 as const };
+
+  it('con precios que incluyen ITBIS, el total es la suma de precios', () => {
+    const venta = calcularVenta([refresco, arroz], true);
+    // Refresco: 11800 con ITBIS incluido → base 10000 + ITBIS 1800. Arroz exento: 9750.
+    expect(venta).toMatchObject({ subtotal: 19750, itbis: 1800, total: 21550 });
+    expect(venta.lineas[0]).toMatchObject({ itbis: 1800, total: 11800 });
+  });
+
+  it('con precios sin ITBIS, el ITBIS se suma encima', () => {
+    const venta = calcularVenta([refresco, arroz], false);
+    // 11800 × 18 % = 2124.
+    expect(venta).toMatchObject({ subtotal: 21550, itbis: 2124, total: 23674 });
+  });
+
+  it('siempre cuadra: subtotal + ITBIS = total', () => {
+    for (const incluido of [true, false]) {
+      for (let precio = 1; precio < 400; precio += 7) {
+        const v = calcularVenta(
+          [{ nombre: 'x', cantidad: 3, precioUnit: precio, tasa: 18 }],
+          incluido,
+        );
+        expect(v.subtotal + v.itbis).toBe(v.total);
+      }
+    }
+  });
+});
+
+describe('crearVentaSchema', () => {
+  it('acepta productos y venta libre con valores por defecto', () => {
+    expect(
+      crearVentaSchema.parse({
+        items: [{ productoId: 'p1', cantidad: 2 }, { precioUnit: 15000 }],
+        metodoPago: 'EFECTIVO',
+        recibido: 50000,
+      }),
+    ).toEqual({
+      items: [
+        { productoId: 'p1', cantidad: 2 },
+        { nombre: 'Venta libre', precioUnit: 15000, itbis: 0, cantidad: 1 },
+      ],
+      metodoPago: 'EFECTIVO',
+      recibido: 50000,
+    });
+  });
+
+  it('no deja mandar el precio de un producto del catálogo', () => {
+    expect(
+      crearVentaSchema.safeParse({
+        items: [{ productoId: 'p1', cantidad: 1, precioUnit: 1 }],
+        metodoPago: 'EFECTIVO',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('exige al menos una línea y cliente para fiado', () => {
+    expect(primerMensaje(crearVentaSchema.safeParse({ items: [], metodoPago: 'TARJETA' }))).toBe(
+      'La venta necesita al menos un producto.',
+    );
+    expect(
+      primerMensaje(
+        crearVentaSchema.safeParse({
+          items: [{ productoId: 'p', cantidad: 1 }],
+          metodoPago: 'FIADO',
+        }),
+      ),
+    ).toBe('Para vender fiado elige el cliente.');
+  });
+
+  it('pide motivo para anular', () => {
+    expect(primerMensaje(anularVentaSchema.safeParse({ motivo: ' ' }))).toBe(
+      'Escribe por qué anulas la venta.',
+    );
+  });
+});
+
+describe('listarVentasSchema', () => {
+  it('valida el rango', () => {
+    expect(listarVentasSchema.safeParse({ desde: '2026-12-01', hasta: '2026-12-04' }).success).toBe(
+      true,
+    );
+    expect(
+      primerMensaje(listarVentasSchema.safeParse({ desde: '2026-12-05', hasta: '2026-12-04' })),
+    ).toBe('La fecha "desde" va antes de "hasta".');
+    expect(listarVentasSchema.safeParse({ desde: '2026-13-01', hasta: '2026-13-01' }).success).toBe(
+      false,
+    );
+  });
+});
+
+describe('fechas en Santo Domingo', () => {
+  it('un día local va de 04:00 UTC a 04:00 UTC del día siguiente', () => {
+    const { inicio, fin } = rangoUtcDeDias('2026-12-04', '2026-12-04');
+    expect(inicio.toISOString()).toBe('2026-12-04T04:00:00.000Z');
+    expect(fin.toISOString()).toBe('2026-12-05T04:00:00.000Z');
+  });
+
+  it('a las 11 p. m. en RD sigue siendo el mismo día aunque en UTC ya sea mañana', () => {
+    expect(diaEnRD(new Date('2026-12-05T03:00:00Z'))).toBe('2026-12-04');
+  });
+
+  it('formatea el número de venta', () => {
+    expect(numeroVenta(7)).toBe('#0007');
+  });
+});

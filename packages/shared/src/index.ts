@@ -6,3 +6,5 @@ export * from './schemas/auth';
 export * from './schemas/negocio';
 export * from './schemas/usuarios';
 export * from './schemas/productos';
+export * from './schemas/ventas';
+export * from './fechas';
