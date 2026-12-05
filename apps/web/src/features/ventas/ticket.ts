@@ -1,4 +1,10 @@
-import { formatRD, type NegocioDatos, numeroVenta, type VentaDatos } from '@cuadre/shared';
+import {
+  formatPorcentaje,
+  formatRD,
+  type NegocioDatos,
+  numeroVenta,
+  type VentaDatos,
+} from '@cuadre/shared';
 import type { ReceiptProps } from '../../components/ui';
 import { formatFechaHora } from '../../lib/fechas';
 
@@ -26,6 +32,7 @@ export function propsTicket(
     subtotal: venta.subtotal,
     itbis: venta.itbis,
     descuento: venta.descuento,
+    descuentoPct: venta.descuentoPct,
     total: venta.total,
     metodoPago: venta.metodoPago,
     recibido: venta.recibido,
@@ -46,6 +53,9 @@ export function textoTicket(venta: VentaDatos, negocio: NegocioDatos): string {
     ...venta.items.map((i) => `${String(i.cantidad)} × ${i.nombre} … ${formatRD(i.total)}`),
     '',
     `Subtotal: ${formatRD(venta.subtotal)}`,
+    ...(venta.descuento > 0
+      ? [`Descuento (${formatPorcentaje(venta.descuentoPct)}): ${formatRD(-venta.descuento)}`]
+      : []),
     `ITBIS: ${formatRD(venta.itbis)}`,
     `*Total: ${formatRD(venta.total)}*`,
     `Pago: ${nombreMetodo(venta.metodoPago)}`,

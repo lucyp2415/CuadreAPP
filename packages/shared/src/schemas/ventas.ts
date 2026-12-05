@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { type EstadoVenta, MetodoPago, type TasaItbis, TASAS_ITBIS } from '../enums';
-import { calcItbis } from '../money';
+import { calcItbis, dividirRedondeado } from '../money';
 import { textoRequerido } from './comunes';
 import { centavosSchema, EXISTENCIAS_MAXIMAS } from './productos';
 
@@ -41,6 +41,25 @@ export const lineaVentaSchema = z.union(
 export type LineaVentaInput = z.input<typeof lineaVentaSchema>;
 export type LineaVenta = z.output<typeof lineaVentaSchema>;
 
+/** Porcentaje de descuento: de 0 a 100, con hasta dos decimales. */
+export const descuentoPorcentajeSchema = z
+  .number({ error: 'Escribe el porcentaje de descuento.' })
+  .min(0, 'El descuento no puede ser negativo.')
+  .max(100, 'El descuento no puede pasar de 100 %.')
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, {
+    error: 'Usa como máximo dos decimales en el descuento.',
+  });
+
+/** `10.5` (%) → `1050` centésimas de punto, como se guarda en la venta. */
+export function porcentajeACentesimas(porcentaje: number): number {
+  return Math.round(porcentaje * 100);
+}
+
+/** `1050` → `10.5 %`. */
+export function formatPorcentaje(centesimas: number): string {
+  return `${(centesimas / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} %`;
+}
+
 /** `POST /ventas`. El backend recalcula todos los montos; aquí no viaja ningún total. */
 export const crearVentaSchema = z
   .strictObject(
@@ -55,6 +74,8 @@ export const crearVentaSchema = z
       ),
       /** Efectivo entregado, en centavos. Solo con EFECTIVO; si falta, se asume el monto exacto. */
       recibido: centavosSchema('Escribe cuánto te dieron.').nullable().optional(),
+      /** Descuento a toda la venta, en porcentaje (`10` = 10 %, hasta dos decimales). */
+      descuentoPorcentaje: descuentoPorcentajeSchema.optional(),
       /** Cliente: obligatorio con FIADO. */
       clienteId: z.string().trim().min(1).max(40).nullable().optional(),
     },
@@ -116,43 +137,55 @@ export interface LineaConPrecio {
 }
 
 export interface LineaCalculada extends LineaConPrecio {
-  /** ITBIS de la línea, en centavos. */
+  /** ITBIS de la línea (ya con el descuento aplicado), en centavos. */
   itbis: number;
-  /** Importe final de la línea (con ITBIS), en centavos. */
+  /** Importe de la línea a precio de lista (con ITBIS, sin descuento), en centavos. */
   total: number;
 }
 
 export interface TotalesVenta {
   lineas: LineaCalculada[];
-  /** Suma de las bases (sin ITBIS). */
+  /** Suma de las bases sin ITBIS, antes del descuento. */
   subtotal: number;
+  /** Descuento sobre la base (sin ITBIS). */
+  descuento: number;
+  /** ITBIS sobre la base ya descontada. */
   itbis: number;
   total: number;
 }
 
 /**
- * Calcula el ticket. El ITBIS se calcula por línea (sobre precio × cantidad) y se suma, así el
- * desglose de cada línea cuadra con el total. Siempre `subtotal + itbis === total`.
+ * Calcula el ticket. Por cada línea: el descuento se resta del importe (precio × cantidad) y el
+ * ITBIS se calcula sobre lo que queda; luego se suma. Siempre
+ * `subtotal − descuento + itbis === total`, y sin descuento el resultado es idéntico al de antes.
  * Lo usan el backend (que es la autoridad y guarda el resultado) y la web (para mostrar el
  * total del carrito antes de cobrar).
+ *
+ * @param descuentoCentesimas porcentaje en centésimas de punto (`1050` = 10.50 %).
  */
 export function calcularVenta(
   lineas: LineaConPrecio[],
   preciosIncluyenItbis: boolean,
+  descuentoCentesimas = 0,
 ): TotalesVenta {
   let subtotal = 0;
+  let descuento = 0;
   let itbis = 0;
   let total = 0;
   const calculadas = lineas.map((linea) => {
-    const desglose = calcItbis(linea.precioUnit * linea.cantidad, linea.tasa, preciosIncluyenItbis);
-    subtotal += desglose.base;
-    itbis += desglose.itbis;
-    total += desglose.total;
-    return { ...linea, itbis: desglose.itbis, total: desglose.total };
+    const importe = linea.precioUnit * linea.cantidad;
+    const lista = calcItbis(importe, linea.tasa, preciosIncluyenItbis);
+    const rebaja = dividirRedondeado(importe * descuentoCentesimas, 10_000);
+    const neto =
+      rebaja === 0 ? lista : calcItbis(importe - rebaja, linea.tasa, preciosIncluyenItbis);
+    subtotal += lista.base;
+    descuento += lista.base - neto.base;
+    itbis += neto.itbis;
+    total += neto.total;
+    return { ...linea, itbis: neto.itbis, total: lista.total };
   });
-  return { lineas: calculadas, subtotal, itbis, total };
+  return { lineas: calculadas, subtotal, descuento, itbis, total };
 }
-
 /** Número de venta para mostrar: `#0001`. */
 export function numeroVenta(numero: number): string {
   return `#${String(numero).padStart(4, '0')}`;
@@ -179,6 +212,8 @@ export interface VentaDatos {
   subtotal: number;
   itbis: number;
   descuento: number;
+  /** Porcentaje de descuento en centésimas (`1050` = 10.50 %). */
+  descuentoPct: number;
   total: number;
   recibido: number | null;
   devuelta: number | null;

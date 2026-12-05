@@ -51,6 +51,7 @@ const VENTA: VentaDatos = {
   subtotal: 13250,
   itbis: 1800,
   descuento: 0,
+  descuentoPct: 0,
   total: 15050,
   recibido: 20000,
   devuelta: 4950,
@@ -168,6 +169,40 @@ describe('Vender', () => {
     });
     // El cajero no anula.
     expect(screen.queryByRole('button', { name: 'Anular venta' })).not.toBeInTheDocument();
+  });
+
+  it('aplica un descuento escribiendo el porcentaje', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiVentas('CAJERO');
+    renderApp('/vender');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Venta libre' }));
+    const hoja = screen.getByRole('dialog', { name: 'Venta libre' });
+    for (const tecla of ['1', '0', '0']) {
+      await usuario.click(within(hoja).getByRole('button', { name: tecla }));
+    }
+    await usuario.click(within(hoja).getByRole('button', { name: 'Agregar RD$ 100.00' }));
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar RD$ 100.00' }));
+
+    await usuario.click(await screen.findByRole('button', { name: 'Agregar descuento' }));
+    const campo = screen.getByLabelText('Descuento (%)');
+    await usuario.type(campo, '150');
+    expect(screen.getByText('El descuento no puede pasar de 100 %.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Confirmar venta/ })).toBeDisabled();
+
+    await usuario.clear(campo);
+    await usuario.type(campo, '12.5');
+    expect(screen.getByText('Le rebajas RD$ 12.50 antes del ITBIS.')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('radio', { name: 'Tarjeta' }));
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 87.50' }));
+
+    await screen.findByRole('heading', { name: '¡Venta registrada!' });
+    expect(cuerpoEnviado(fetch, 'POST /ventas')).toEqual({
+      items: [{ nombre: 'Venta libre', precioUnit: 10000, itbis: 0, cantidad: 1 }],
+      metodoPago: 'TARJETA',
+      recibido: null,
+      descuentoPorcentaje: 12.5,
+    });
   });
 
   it('sin permiso para vender sin existencias, no deja pasar de lo que hay', async () => {

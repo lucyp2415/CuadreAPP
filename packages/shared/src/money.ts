@@ -78,7 +78,7 @@ export interface DesgloseItbis {
 }
 
 /** Divide redondeando a la mitad alejándose de cero, solo con enteros. */
-function dividirRedondeado(numerador: number, divisor: number): number {
+export function dividirRedondeado(numerador: number, divisor: number): number {
   const q = Math.trunc(numerador / divisor);
   const resto = numerador - q * divisor;
   return Math.abs(resto) * 2 >= divisor ? q + Math.sign(numerador) : q;

@@ -231,6 +231,7 @@ describe('Clientes y fiado', () => {
       subtotal: 18500,
       itbis: 0,
       descuento: 0,
+      descuentoPct: 0,
       total: 18500,
       recibido: null,
       devuelta: null,

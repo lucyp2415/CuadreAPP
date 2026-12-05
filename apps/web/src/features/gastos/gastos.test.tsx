@@ -32,6 +32,7 @@ const VENTAS: ListaVentas = {
       subtotal: 50000,
       itbis: 0,
       descuento: 0,
+      descuentoPct: 0,
       total: 50000,
       recibido: 50000,
       devuelta: 0,

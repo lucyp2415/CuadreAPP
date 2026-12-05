@@ -1,8 +1,24 @@
-import { type ClienteDatos, formatRD, type MetodoPago } from '@cuadre/shared';
+import {
+  type ClienteDatos,
+  descuentoPorcentajeSchema,
+  formatRD,
+  type MetodoPago,
+  porcentajeACentesimas,
+  SIGNO_MENOS,
+} from '@cuadre/shared';
+import { Percent } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
-import { Aviso, BarraAccion, Button, Encabezado, MoneyInput, Opciones } from '../../components/ui';
+import {
+  Aviso,
+  BarraAccion,
+  Button,
+  Encabezado,
+  Input,
+  MoneyInput,
+  Opciones,
+} from '../../components/ui';
 import { SelectorCliente } from '../clientes/SelectorCliente';
 import { useNegocio } from '../negocio/negocio-api';
 import { useCrearVenta } from '../ventas/ventas-api';
@@ -27,6 +43,8 @@ export function CobroPage() {
   const crear = useCrearVenta();
   const [recibido, setRecibido] = useState(0);
   const [cliente, setCliente] = useState<ClienteDatos | null>(null);
+  const [conDescuento, setConDescuento] = useState(false);
+  const [descuentoTexto, setDescuentoTexto] = useState('');
 
   const { register, control } = useForm<{ metodo: MetodoPago }>({
     defaultValues: { metodo: 'EFECTIVO' },
@@ -35,7 +53,20 @@ export function CobroPage() {
 
   if (lineas.length === 0 && !crear.isSuccess) return <Navigate to="/vender" replace />;
 
-  const { total, subtotal, itbis } = totalesDe(lineas, negocio?.preciosIncluyenItbis ?? true);
+  // Descuento escrito como porcentaje ("10" o "12.5"); vacío = sin descuento.
+  const textoPct = descuentoTexto.trim().replace(',', '.');
+  const pctLeido = descuentoPorcentajeSchema.safeParse(
+    textoPct === '' ? 0 : /^\d+(\.\d*)?$/.test(textoPct) ? Number(textoPct) : Number.NaN,
+  );
+  const errorDescuento = pctLeido.success
+    ? undefined
+    : (pctLeido.error.issues[0]?.message ?? 'Escribe un porcentaje válido.');
+  const porcentaje = pctLeido.success ? pctLeido.data : 0;
+  const { total, subtotal, descuento, itbis } = totalesDe(
+    lineas,
+    negocio?.preciosIncluyenItbis ?? true,
+    porcentajeACentesimas(porcentaje),
+  );
   const efectivo = metodo === 'EFECTIVO';
   // Sin escribir nada se asume el monto exacto.
   const entregado = recibido === 0 ? total : recibido;
@@ -51,6 +82,7 @@ export function CobroPage() {
         metodoPago: metodo,
         recibido: efectivo ? entregado : null,
         ...(fiado && cliente ? { clienteId: cliente.id } : {}),
+        ...(porcentaje > 0 ? { descuentoPorcentaje: porcentaje } : {}),
       },
       {
         onSuccess: (venta) => {
@@ -73,10 +105,58 @@ export function CobroPage() {
         <span aria-live="polite" className="text-monto-xl tabular">
           {formatRD(total)}
         </span>
-        <span className="text-sm text-ink-muted tabular">
-          Subtotal {formatRD(subtotal)} · ITBIS {formatRD(itbis)}
+        <span className="text-center text-sm text-ink-muted tabular">
+          Subtotal {formatRD(subtotal)}
+          {descuento > 0 && (
+            <>
+              {' '}
+              · Descuento {SIGNO_MENOS}
+              {formatRD(descuento)}
+            </>
+          )}{' '}
+          · ITBIS {formatRD(itbis)}
         </span>
       </section>
+
+      {conDescuento ? (
+        <div className="flex flex-col gap-2">
+          <Input
+            label="Descuento (%)"
+            inputMode="decimal"
+            autoComplete="off"
+            placeholder="Ej.: 10"
+            value={descuentoTexto}
+            error={errorDescuento}
+            hint={
+              descuento > 0
+                ? `Le rebajas ${formatRD(descuento)} antes del ITBIS.`
+                : 'Se aplica a toda la venta.'
+            }
+            onChange={(e) => {
+              setDescuentoTexto(e.target.value);
+            }}
+          />
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setDescuentoTexto('');
+              setConDescuento(false);
+            }}
+          >
+            Quitar descuento
+          </Button>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setConDescuento(true);
+          }}
+        >
+          <Percent size={20} strokeWidth={1.75} aria-hidden />
+          Agregar descuento
+        </Button>
+      )}
 
       <Opciones
         legend="¿Cómo te pagaron?"
@@ -129,7 +209,7 @@ export function CobroPage() {
         <Button
           variant="cobrar"
           block
-          disabled={falta || faltaCliente || crear.isPending}
+          disabled={falta || faltaCliente || errorDescuento !== undefined || crear.isPending}
           onClick={confirmar}
         >
           {crear.isPending

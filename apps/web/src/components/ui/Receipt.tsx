@@ -1,4 +1,4 @@
-import { formatRD, type MetodoPago } from '@cuadre/shared';
+import { formatPorcentaje, formatRD, type MetodoPago } from '@cuadre/shared';
 import { cn } from '../../lib/cn';
 import { formatFechaHora } from '../../lib/fechas';
 import { CuadreSimbolo } from './CuadreSimbolo';
@@ -22,7 +22,10 @@ export interface ReceiptProps {
   items: ReceiptItem[];
   subtotal: number;
   itbis: number;
+  /** Descuento sobre la base (sin ITBIS), en centavos. */
   descuento?: number;
+  /** Porcentaje del descuento en centésimas (`1000` = 10 %), para mostrarlo. */
+  descuentoPct?: number;
   total: number;
   metodoPago: MetodoPago;
   /** Efectivo entregado (solo efectivo). */
@@ -69,6 +72,7 @@ export function Receipt({
   subtotal,
   itbis,
   descuento = 0,
+  descuentoPct = 0,
   total,
   metodoPago,
   recibido,
@@ -114,8 +118,15 @@ export function Receipt({
 
       <div className={separador} />
       <Linea izquierda="Subtotal" derecha={formatRD(subtotal)} />
+      {descuento > 0 && (
+        <Linea
+          izquierda={
+            descuentoPct > 0 ? `Descuento (${formatPorcentaje(descuentoPct)})` : 'Descuento'
+          }
+          derecha={formatRD(-descuento)}
+        />
+      )}
       <Linea izquierda="ITBIS" derecha={formatRD(itbis)} />
-      {descuento > 0 && <Linea izquierda="Descuento" derecha={formatRD(-descuento)} />}
       <Linea izquierda="Total" derecha={formatRD(total)} fuerte />
       <div className={separador} />
       <Linea izquierda="Pago" derecha={METODO[metodoPago]} />

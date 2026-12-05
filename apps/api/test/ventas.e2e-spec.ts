@@ -127,6 +127,39 @@ describe('Ventas (e2e)', () => {
       });
     });
 
+    it('descuento en porcentaje: baja la base y el ITBIS se calcula sobre lo que queda', async () => {
+      const refresco = await crearProducto(dueno, {
+        nombre: 'Refresco Desc',
+        precio: 5900,
+        itbis: 18,
+      });
+      const res = await vender(dueno, {
+        items: [{ productoId: refresco.id, cantidad: 2 }],
+        metodoPago: 'EFECTIVO',
+        descuentoPorcentaje: 10,
+        recibido: 20000,
+      }).expect(201);
+      const venta = res.body as VentaDatos;
+      expect(venta).toMatchObject({
+        subtotal: 10000,
+        descuento: 1000,
+        descuentoPct: 1000,
+        itbis: 1620,
+        total: 10620,
+        devuelta: 9380,
+      });
+      expect(venta.subtotal - venta.descuento + venta.itbis).toBe(venta.total);
+      // La línea sigue mostrando el precio de lista.
+      expect(venta.items[0]).toMatchObject({ total: 11800, itbis: 1620 });
+
+      const mal = await vender(dueno, {
+        items: [{ productoId: refresco.id, cantidad: 1 }],
+        metodoPago: 'EFECTIVO',
+        descuentoPorcentaje: 150,
+      }).expect(400);
+      expect(mal.body).toMatchObject({ message: 'El descuento no puede pasar de 100 %.' });
+    });
+
     it('el precio lo pone el backend, no el cliente', async () => {
       const caro = await crearProducto(dueno, { nombre: 'Whisky', precio: 250000 });
       await vender(dueno, {

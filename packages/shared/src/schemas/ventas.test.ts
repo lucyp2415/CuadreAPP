@@ -4,8 +4,11 @@ import {
   anularVentaSchema,
   calcularVenta,
   crearVentaSchema,
+  descuentoPorcentajeSchema,
+  formatPorcentaje,
   listarVentasSchema,
   numeroVenta,
+  porcentajeACentesimas,
 } from './ventas';
 
 function primerMensaje(resultado: { success: boolean; error?: { issues: { message: string }[] } }) {
@@ -27,6 +30,49 @@ describe('calcularVenta', () => {
     const venta = calcularVenta([refresco, arroz], false);
     // 11800 × 18 % = 2124.
     expect(venta).toMatchObject({ subtotal: 21550, itbis: 2124, total: 23674 });
+  });
+
+  it('el descuento baja la base y el ITBIS se calcula sobre lo que queda', () => {
+    // 2 refrescos de 59.00 con ITBIS incluido = 118.00, 10 % → 106.20.
+    const venta = calcularVenta([refresco], true, 1000);
+    expect(venta).toMatchObject({ subtotal: 10000, descuento: 1000, itbis: 1620, total: 10620 });
+    // La línea muestra el precio de lista.
+    expect(venta.lineas[0]).toMatchObject({ total: 11800, itbis: 1620 });
+
+    const sinItbis = calcularVenta([refresco, arroz], false, 2550);
+    expect(sinItbis.subtotal - sinItbis.descuento + sinItbis.itbis).toBe(sinItbis.total);
+    expect(calcularVenta([refresco], true, 10_000)).toMatchObject({ total: 0, itbis: 0 });
+  });
+
+  it('sin descuento da lo mismo que antes', () => {
+    expect(calcularVenta([refresco, arroz], true, 0)).toEqual(
+      calcularVenta([refresco, arroz], true),
+    );
+  });
+
+  it('valida y muestra el porcentaje', () => {
+    expect(porcentajeACentesimas(10.5)).toBe(1050);
+    expect(porcentajeACentesimas(33.33)).toBe(3333);
+    expect(formatPorcentaje(1050)).toBe('10.5 %');
+    expect(formatPorcentaje(1000)).toBe('10 %');
+    expect(descuentoPorcentajeSchema.safeParse(10.555).success).toBe(false);
+    expect(descuentoPorcentajeSchema.safeParse(101).success).toBe(false);
+    expect(descuentoPorcentajeSchema.safeParse(12.75).success).toBe(true);
+  });
+
+  it('siempre cuadra: subtotal − descuento + ITBIS = total', () => {
+    for (const incluido of [true, false]) {
+      for (let pct = 0; pct <= 10_000; pct += 733) {
+        for (let precio = 1; precio < 400; precio += 37) {
+          const v = calcularVenta(
+            [{ nombre: 'x', cantidad: 3, precioUnit: precio, tasa: 18 }],
+            incluido,
+            pct,
+          );
+          expect(v.subtotal - v.descuento + v.itbis).toBe(v.total);
+        }
+      }
+    }
   });
 
   it('siempre cuadra: subtotal + ITBIS = total', () => {

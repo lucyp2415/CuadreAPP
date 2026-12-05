@@ -8,6 +8,7 @@ import {
   type ListarVentas,
   type ListaVentas,
   MONTO_MAXIMO,
+  porcentajeACentesimas,
   rangoUtcDeDias,
   type TasaItbis,
   type VentaDatos,
@@ -26,6 +27,7 @@ const VENTA_SELECT = {
   subtotal: true,
   itbis: true,
   descuento: true,
+  descuentoPct: true,
   total: true,
   recibido: true,
   devuelta: true,
@@ -88,7 +90,8 @@ export class VentasService {
       }
 
       const lineas = await this.prepararLineas(tx, negocioId, datos, negocio.permitirVentaSinStock);
-      const totales = calcularVenta(lineas, negocio.preciosIncluyenItbis);
+      const descuentoPct = porcentajeACentesimas(datos.descuentoPorcentaje ?? 0);
+      const totales = calcularVenta(lineas, negocio.preciosIncluyenItbis, descuentoPct);
       if (totales.total > MONTO_MAXIMO) {
         throw new AppException(
           HttpStatus.BAD_REQUEST,
@@ -115,6 +118,8 @@ export class VentasService {
           numero: (ultima._max.numero ?? 0) + 1,
           metodoPago: datos.metodoPago,
           subtotal: totales.subtotal,
+          descuento: totales.descuento,
+          descuentoPct,
           itbis: totales.itbis,
           total: totales.total,
           ...pago,

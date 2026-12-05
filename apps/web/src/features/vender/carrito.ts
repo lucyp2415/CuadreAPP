@@ -100,8 +100,12 @@ export const useCarrito = create<CarritoState>()((set) => ({
 }));
 
 /** Totales para mostrar (mismo cálculo que el backend, que es la autoridad). */
-export function totalesDe(lineas: LineaCarrito[], preciosIncluyenItbis: boolean): TotalesVenta {
-  return calcularVenta(lineas, preciosIncluyenItbis);
+export function totalesDe(
+  lineas: LineaCarrito[],
+  preciosIncluyenItbis: boolean,
+  descuentoCentesimas = 0,
+): TotalesVenta {
+  return calcularVenta(lineas, preciosIncluyenItbis, descuentoCentesimas);
 }
 
 /** Cantidad de artículos (suma de cantidades). */

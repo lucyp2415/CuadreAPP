@@ -36,7 +36,10 @@ class VentaBaseDto implements Omit<VentaDatos, 'items'> {
   @ApiProperty({ enum: Object.values(MetodoPago) }) metodoPago: MetodoPago;
   @ApiProperty({ description: 'Centavos, sin ITBIS', example: 10000 }) subtotal: number;
   @ApiProperty({ description: 'Centavos', example: 1800 }) itbis: number;
-  @ApiProperty({ description: 'Centavos', example: 0 }) descuento: number;
+  @ApiProperty({ description: 'Descuento sobre la base sin ITBIS, en centavos', example: 0 })
+  descuento: number;
+  @ApiProperty({ description: 'Porcentaje en centésimas (1050 = 10.50 %)', example: 0 })
+  descuentoPct: number;
   @ApiProperty({ description: 'Centavos', example: 11800 }) total: number;
   @ApiProperty({ type: Number, nullable: true, description: 'Efectivo entregado (centavos)' })
   recibido: number | null;
