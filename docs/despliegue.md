@@ -2,6 +2,8 @@
 
 Sección 8 de la especificación. Proyecto de Railway: **`cuadre`**, entorno `production`.
 
+En producción: **https://web-production-6876bf55.up.railway.app** (salud: `/api/health`).
+
 ## Cómo queda
 
 ```
@@ -117,4 +119,5 @@ poner varios separados por coma mientras pruebas).
 | Al recargar se pierde la sesión ("Esta solicitud no viene de la app de Cuadre") | `CORS_ORIGIN` no coincide con el dominio de la web (con `https://`)                      |
 | El healthcheck de la api no pasa                                                | `DATABASE_URL` sin referenciar a Postgres, o falta un secreto (mira los logs: dice cuál) |
 | Pre-deploy falla en el seed                                                     | `SEED_DEMO=true` sin `DEMO_PASSWORD`                                                     |
+| `CORS_ORIGIN` queda en `https://` (vacío)                                       | Se puso antes de que existiera el servicio `web`: vuelve a ponerla con la referencia     |
 | `railway config plan` dice que falta el SDK o la CLI                            | `pnpm install` en la raíz, y `railway.exe` y `node` en el PATH                           |
