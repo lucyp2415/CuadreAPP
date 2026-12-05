@@ -5,15 +5,14 @@ import {
   actualizarNegocioSchema,
   type NegocioDatos,
 } from '@cuadre/shared';
-import { useQueryClient } from '@tanstack/react-query';
-import { ChevronRight, LogOut, Moon, Sun, Tags, Users } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { BadgePercent, ChevronRight, LogOut, Moon, Sun, Tags, Users } from 'lucide-react';
+import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { Aviso, Button, Input, Switch, Tarjeta } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { type Tema, useTema } from '../../lib/theme';
-import { salir } from '../auth/auth-api';
+import { NOMBRE_ROL, useCerrarSesion } from '../auth/cerrar-sesion';
 import { useSesion } from '../auth/sesion';
 import { useActualizarNegocio, useNegocio } from '../negocio/negocio-api';
 
@@ -175,14 +174,11 @@ function SelectorTema() {
   );
 }
 
-const NOMBRE_ROL = { DUENO: 'Dueño', CAJERO: 'Cajero' } as const;
-
 /** Pantalla 12 (sección 6): datos del negocio, ITBIS, tema y cerrar sesión. */
 export function AjustesPage() {
   const usuario = useSesion((s) => s.usuario);
   const negocio = useNegocio();
-  const queryClient = useQueryClient();
-  const [saliendo, setSaliendo] = useState(false);
+  const { saliendo, cerrar } = useCerrarSesion();
 
   return (
     <div className="flex flex-col gap-6">
@@ -222,6 +218,21 @@ export function AjustesPage() {
           <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
         </Link>
       )}
+      {usuario?.rol === 'DUENO' && (
+        <Link
+          to="/ajustes/vendedores"
+          className="flex min-h-16 items-center gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3 shadow-card hover:bg-surface-sunken"
+        >
+          <BadgePercent size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
+          <span className="flex flex-1 flex-col">
+            <span className="text-cuerpo font-semibold">Vendedores y comisiones</span>
+            <span className="text-sm text-ink-muted">
+              Quién atiende en la tienda y cuánto gana por venta
+            </span>
+          </span>
+          <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
+        </Link>
+      )}
 
       <Tarjeta titulo="Apariencia">
         <SelectorTema />
@@ -237,19 +248,9 @@ export function AjustesPage() {
             <dt className="text-ink-muted">Rol</dt>
             <dd>{NOMBRE_ROL[usuario.rol]}</dd>
           </dl>
-          <Button
-            variant="secondary"
-            block
-            disabled={saliendo}
-            onClick={() => {
-              setSaliendo(true);
-              void salir().finally(() => {
-                queryClient.clear();
-              });
-            }}
-          >
+          <Button variant="secondary" block disabled={saliendo} onClick={cerrar}>
             <LogOut size={20} strokeWidth={1.75} aria-hidden />
-            {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión'}
+            {saliendo ? 'Cerrando sesión…' : 'Cerrar sesión / cambiar usuario'}
           </Button>
         </Tarjeta>
       )}

@@ -6,13 +6,15 @@ import { DESTINOS } from './navegacion';
 export interface SideNavProps {
   /** Nombre del negocio, debajo del logo. */
   negocio?: string;
+  /** Contenido al pie de la barra (quién entró y cerrar sesión). */
+  pie?: React.ReactNode;
   /** Fija a la izquierda y visible solo en ≥1024px. Desactívalo para mostrarla en línea. */
   fixed?: boolean;
   className?: string;
 }
 
 /** Barra lateral para pantallas ≥ 1024px (sección 6). Mismos destinos que `BottomNav`. */
-export function SideNav({ negocio, fixed = true, className }: SideNavProps) {
+export function SideNav({ negocio, pie, fixed = true, className }: SideNavProps) {
   return (
     <nav
       aria-label="Navegación principal"
@@ -50,6 +52,7 @@ export function SideNav({ negocio, fixed = true, className }: SideNavProps) {
           </li>
         ))}
       </ul>
+      {pie && <div className="mt-auto border-t border-line pt-4">{pie}</div>}
     </nav>
   );
 }

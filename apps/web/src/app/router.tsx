@@ -20,6 +20,7 @@ import { ProductoPage } from '../features/inventario/ProductoPage';
 import { MasPage } from '../features/mas/MasPage';
 import { ReportesPage } from '../features/reportes/ReportesPage';
 import { UsuariosPage } from '../features/usuarios/UsuariosPage';
+import { VendedoresPage } from '../features/vendedores/VendedoresPage';
 import { CobroPage } from '../features/vender/CobroPage';
 import { VenderPage } from '../features/vender/VenderPage';
 import { MovimientosPage } from '../features/ventas/MovimientosPage';
@@ -72,7 +73,10 @@ export const rutas: RouteObject[] = [
               { path: '/ajustes', element: <AjustesPage /> },
               {
                 element: <SoloDueno redirigirA="/ajustes" />,
-                children: [{ path: '/ajustes/usuarios', element: <UsuariosPage /> }],
+                children: [
+                  { path: '/ajustes/usuarios', element: <UsuariosPage /> },
+                  { path: '/ajustes/vendedores', element: <VendedoresPage /> },
+                ],
               },
             ],
           },

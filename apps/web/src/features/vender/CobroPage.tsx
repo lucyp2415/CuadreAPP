@@ -24,6 +24,7 @@ import { AvisoCajaCerrada } from '../caja/AvisoCajaCerrada';
 import { useCajaActual } from '../caja/caja-api';
 import { SelectorCliente } from '../clientes/SelectorCliente';
 import { useNegocio } from '../negocio/negocio-api';
+import { useVendedores } from '../vendedores/vendedores-api';
 import { useCrearVenta } from '../ventas/ventas-api';
 import { itemsParaApi, totalesDe, useCarrito } from './carrito';
 import { PARTES } from './pago-combinado';
@@ -58,10 +59,14 @@ export function CobroPage() {
     TRANSFERENCIA: 0,
   });
 
-  const { register, control } = useForm<{ metodo: MetodoPago }>({
-    defaultValues: { metodo: 'EFECTIVO' },
+  const { register, control } = useForm<{ metodo: MetodoPago; vendedorId: string }>({
+    defaultValues: { metodo: 'EFECTIVO', vendedorId: '' },
   });
   const metodo = useWatch({ control, name: 'metodo' });
+  const vendedorId = useWatch({ control, name: 'vendedorId' });
+  // Quién atendió: obligatorio si el negocio tiene vendedores activos.
+  const vendedores = (useVendedores().data ?? []).filter((v) => v.activo);
+  const faltaVendedor = vendedores.length > 0 && !vendedorId;
 
   if (lineas.length === 0 && !crear.isSuccess) return <Navigate to="/vender" replace />;
 
@@ -101,6 +106,7 @@ export function CobroPage() {
         ...(mixto ? { pagos } : {}),
         ...(fiado && cliente ? { clienteId: cliente.id } : {}),
         ...(porcentaje > 0 ? { descuentoPorcentaje: porcentaje } : {}),
+        ...(vendedorId ? { vendedorId } : {}),
       },
       {
         onSuccess: (venta) => {
@@ -176,6 +182,16 @@ export function CobroPage() {
         </Button>
       )}
 
+      {vendedores.length > 0 && (
+        <Opciones
+          legend="¿Quién atendió?"
+          opciones={vendedores.map((v) => ({ valor: v.id, label: v.nombre }))}
+          registro={register('vendedorId')}
+          columnas={2}
+          hint={faltaVendedor ? 'Elige quién atendió para poder confirmar.' : undefined}
+        />
+      )}
+
       <Opciones
         legend="¿Cómo te pagaron?"
         opciones={METODOS}
@@ -233,6 +249,7 @@ export function CobroPage() {
           disabled={
             falta ||
             faltaCliente ||
+            faltaVendedor ||
             mixtoIncompleto ||
             cajaCerrada ||
             errorDescuento !== undefined ||

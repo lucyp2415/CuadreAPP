@@ -71,6 +71,7 @@ const VENTAS: ListaVentas = {
       motivoAnulacion: null,
       usuario: { id: 'usr-1', nombre: 'Rosa' },
       cliente: null,
+      vendedor: null,
       lineas: 1,
     },
   ],

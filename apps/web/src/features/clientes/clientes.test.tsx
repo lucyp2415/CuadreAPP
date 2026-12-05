@@ -292,6 +292,7 @@ describe('Clientes y fiado', () => {
       motivoAnulacion: null,
       usuario: { id: 'usr-1', nombre: 'Rosa Peña' },
       cliente: { id: 'cli-2', nombre: 'Juan Pérez' },
+      vendedor: null,
       items: [
         {
           id: 'i1',

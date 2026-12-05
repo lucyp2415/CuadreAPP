@@ -10,12 +10,13 @@ import { BarChart3 } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { Amount, Aviso, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useSesion } from '../auth/sesion';
+import { VentasPorVendedor } from '../vendedores/VentasPorVendedor';
 import { nombreMetodo } from '../ventas/ticket';
 import { fechaCorta } from './formato';
 import { GraficoVentasGastos } from './GraficoVentasGastos';
 import { type Rango, useProductosTop, useResumen, useVentasPorDia } from './reportes-api';
 
-type Atajo = 'hoy' | '7' | '30' | 'mes';
+type Atajo = 'hoy' | '7' | '30' | 'mes' | 'mes-pasado';
 
 function rangoDe(atajo: Atajo, hoy: string): Rango {
   switch (atajo) {
@@ -27,6 +28,11 @@ function rangoDe(atajo: Atajo, hoy: string): Rango {
       return { desde: sumarDias(hoy, -29), hasta: hoy };
     case 'mes':
       return { desde: `${hoy.slice(0, 8)}01`, hasta: hoy };
+    case 'mes-pasado': {
+      // El día antes del 1.° de este mes es el último del mes pasado.
+      const ultimo = sumarDias(`${hoy.slice(0, 8)}01`, -1);
+      return { desde: `${ultimo.slice(0, 8)}01`, hasta: ultimo };
+    }
   }
 }
 
@@ -35,6 +41,7 @@ const ATAJOS: { valor: Atajo; label: string }[] = [
   { valor: '7', label: '7 días' },
   { valor: '30', label: '30 días' },
   { valor: 'mes', label: 'Este mes' },
+  { valor: 'mes-pasado', label: 'Mes pasado' },
 ];
 
 const tarjeta =
@@ -207,6 +214,8 @@ export function ReportesPage() {
           )}
         </section>
       )}
+
+      {esDueno && <VentasPorVendedor rango={rango} className={tarjeta} />}
 
       <section aria-labelledby="titulo-dias" className={tarjeta}>
         <h2 id="titulo-dias" className="text-titulo-2">

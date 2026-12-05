@@ -60,6 +60,7 @@ const VENTA: VentaDatos = {
   motivoAnulacion: null,
   usuario: { id: 'usr-1', nombre: 'Rosa Peña' },
   cliente: null,
+  vendedor: null,
   items: [
     {
       id: 'i1',
@@ -296,6 +297,37 @@ describe('Vender', () => {
       metodoPago: 'TARJETA',
       recibido: null,
       descuentoPorcentaje: 12.5,
+    });
+  });
+
+  it('con vendedores, exige elegir quién atendió y lo envía con la venta', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiVentas('CAJERO', {
+      'GET /vendedores': () =>
+        json(200, [
+          { id: 'ven-1', nombre: 'María', comisionPct: null, activo: true },
+          { id: 'ven-2', nombre: 'Ana', comisionPct: null, activo: true },
+        ]),
+    });
+    renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar RD$ 59.00' }));
+
+    const quien = await screen.findByRole('group', { name: '¿Quién atendió?' });
+    expect(screen.getByText('Elige quién atendió para poder confirmar.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Confirmar venta/ })).toBeDisabled();
+
+    await usuario.click(within(quien).getByRole('radio', { name: 'Ana' }));
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 59.00' }));
+
+    await screen.findByRole('heading', { name: '¡Venta registrada!' });
+    expect(cuerpoEnviado(fetch, 'POST /ventas')).toEqual({
+      items: [{ productoId: 'prod-1', cantidad: 1 }],
+      metodoPago: 'EFECTIVO',
+      recibido: 5900,
+      vendedorId: 'ven-2',
     });
   });
 

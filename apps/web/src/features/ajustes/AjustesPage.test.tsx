@@ -120,9 +120,14 @@ describe('Ajustes', () => {
     await usuario.click(within(temas).getByRole('radio', { name: 'Oscuro' }));
     expect(document.documentElement).toHaveClass('dark');
 
-    await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await usuario.click(
+      within(screen.getByRole('main')).getByRole('button', {
+        name: 'Cerrar sesión / cambiar usuario',
+      }),
+    );
 
-    expect(await screen.findByText('Tu negocio, cuadrado.')).toBeInTheDocument();
+    // Queda en "Entrar", lista para que entre otra persona.
+    expect(await screen.findByText('Entra a tu negocio')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
       expect.stringContaining('/auth/logout'),
       expect.objectContaining({ method: 'POST', credentials: 'include' }),

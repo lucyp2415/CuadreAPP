@@ -1,5 +1,6 @@
 import { BarChart3, ChevronRight, Settings, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
+import { CuentaActual } from '../auth/CuentaActual';
 
 /** Menú "Más". */
 const OPCIONES = [
@@ -45,6 +46,7 @@ export function MasPage() {
           </li>
         ))}
       </ul>
+      <CuentaActual className="rounded-lg border border-line bg-surface-raised p-4 shadow-card" />
     </div>
   );
 }
