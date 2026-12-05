@@ -65,7 +65,8 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 ## Notas técnicas (Fase 3: ventas)
 
 - **`POST /ventas`** corre en una transacción que primero bloquea la fila del negocio (`SELECT … FOR UPDATE`): así la numeración correlativa y las existencias no se pisan con ventas simultáneas. Precio, ITBIS y nombre salen de la BD; el cliente solo manda `productoId` + `cantidad` (o monto en venta libre).
-- **ITBIS por línea** con `calcularVenta` (`@cuadre/shared`), que usan backend y carrito; siempre `subtotal + itbis = total`.
+- **ITBIS por línea** con `calcularVenta` (`@cuadre/shared`), que usan backend y carrito; siempre `subtotal − descuento + itbis = total`.
+- **Descuento** opcional por porcentaje (`descuentoPorcentaje`, 0–100 con dos decimales; se guarda en `Venta.descuentoPct` en centésimas: 1050 = 10.50 %). Se resta de cada línea **antes** del ITBIS; la línea del ticket muestra el precio de lista. Dueño y cajero pueden aplicarlo.
 - Sin `permitirVentaSinStock`, el descuento es un `updateMany` con `existencias >= cantidad` (409 `SIN_EXISTENCIAS`). Con permiso, las existencias pueden quedar negativas (“Agotado”).
 - La venta se liga a la sesión de caja abierta si existe (la caja llega en la Fase 5).
 - **Anular** (solo dueño): marca `ANULADA` con motivo, devuelve existencias y audita `ANULAR_VENTA`. El fiado se revierte solo porque el saldo se deriva de ventas no anuladas.
@@ -76,10 +77,19 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 
 - **Saldo de fiado** = ventas `FIADO` `COMPLETADA` − abonos, calculado siempre con `saldosDeClientes()` (`modules/clientes/clientes.service.ts`); no hay columna de saldo. Anular una venta fiada la saca del saldo sola.
 - **Abonos** (`POST /fiado/abonos`): bloquean la fila del cliente (`FOR UPDATE`); no pueden pasar del saldo (409 `ABONO_MAYOR_QUE_SALDO`) ni hacerse sin deuda (409 `SIN_DEUDA`). Nunca con método FIADO.
-- **Clientes**: dueño y cajero crean, ven y abonan; solo el dueño edita o borra, y solo se borra un cliente sin ventas ni abonos. Teléfono dominicano guardado en 10 dígitos; el recordatorio va a `wa.me/1<teléfono>`.
+- **Clientes**: dueño y cajero crean, ven y abonan; solo el dueño edita o desactiva. **Nunca se borran**: `DELETE` pone `activo = false` (conserva historial y saldo) y `PATCH { activo: true }` lo reactiva. Un inactivo no sale en la lista normal ni en el selector, sí en `?inactivos=true` (dueño) y entre los deudores; no se le fía (409 `CLIENTE_INACTIVO`) pero sí abona.
+- **Teléfono** (`normalizarTelefono`): RD en 10 dígitos (acepta +1/1); extranjero con `+` y código de país, guardado como `+34612345678`. WhatsApp: `wa.me/1<10 dígitos>` o `wa.me/<internacional sin +>`.
 - **Gastos**: dueño y cajero registran; solo el dueño corrige o borra (auditado `EDITAR_GASTO` / `ELIMINAR_GASTO`). Categorías sugeridas en `CATEGORIAS_GASTO` (texto libre en BD).
 - Ventas, gastos y abonos se ligan a la caja abierta si existe (Fase 5).
 - **Web**: `/clientes`, `/clientes/:id`, `/gastos/nuevo`, `/gastos/:id`; Movimientos junta ventas y gastos (`?tipo=&metodo=&dia=`). En el cobro, FIADO abre `SelectorCliente` (buscar o crear al momento).
+
+## Notas técnicas (Fase 5: caja)
+
+- **Una sola caja abierta**: índice único parcial `SesionCaja_una_abierta_por_negocio` (`WHERE estado = 'ABIERTA'`, en la migración SQL); el P2002 se traduce a 409 `CAJA_YA_ABIERTA`.
+- **Ligar movimientos**: ventas, gastos y abonos usan `cajaAbiertaId(tx, negocioId)` (`modules/caja/caja-abierta.ts`), que lee la caja con `FOR SHARE` dentro de su transacción. `POST /caja/cerrar` la toma con `FOR UPDATE`: un movimiento simultáneo entra antes del cálculo o ya no la encuentra abierta.
+- **Esperado** = inicial + ventas `EFECTIVO` `COMPLETADA` + abonos en efectivo − gastos en efectivo, **solo de lo ligado a esa caja**. Al cerrar se guardan esperado, contado y `diferencia = contado − esperado` (+ sobrante, − faltante); lo que pase después no cambia lo guardado.
+- Dueño y cajero abren, cierran y ven el historial (`GET /caja/historial?limite=&antesDe=`, paginado por `cerradaEn`). Vender sin caja abierta sigue permitido (la venta queda sin caja).
+- **Web**: `/caja` (abrir con teclado de monto, resumen en vivo cada 30 s, hoja de cierre con diferencia al momento, resultado cuadrada/sobrante/faltante en texto y con signo) y `/caja/historial`; acceso desde Más.
 
 ## Reglas que no se negocian
 

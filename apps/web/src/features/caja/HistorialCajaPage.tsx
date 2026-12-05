@@ -42,8 +42,10 @@ export function HistorialCajaPage() {
               </div>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-sm text-ink-muted tabular">
-                  Esperado {formatRD(c.efectivoEsperado ?? 0)} · contado{' '}
-                  {formatRD(c.efectivoContado ?? 0)}
+                  Esperado{' '}
+                  <span className="whitespace-nowrap">{formatRD(c.efectivoEsperado ?? 0)}</span> ·
+                  contado{' '}
+                  <span className="whitespace-nowrap">{formatRD(c.efectivoContado ?? 0)}</span>
                 </span>
                 <MontoDiferencia diferencia={c.diferencia ?? 0} />
               </div>

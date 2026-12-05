@@ -178,8 +178,10 @@ function ResultadoCierre({ caja, onListo }: { caja: CajaConResumen; onListo: () 
         <h2 className="text-titulo-1">{TITULO_RESULTADO[resultado]}</h2>
         <MontoDiferencia diferencia={diferencia} size="xl" />
         <p className="text-sm text-ink-muted">
-          Contaste {formatRD(caja.efectivoContado ?? 0)} · se esperaba{' '}
-          {formatRD(caja.efectivoEsperado ?? 0)}
+          Contaste{' '}
+          <span className="whitespace-nowrap tabular">{formatRD(caja.efectivoContado ?? 0)}</span> ·
+          se esperaba{' '}
+          <span className="whitespace-nowrap tabular">{formatRD(caja.efectivoEsperado ?? 0)}</span>
         </p>
       </section>
       <section className="flex flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card">
