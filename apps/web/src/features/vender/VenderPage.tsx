@@ -14,7 +14,9 @@ import {
   ProductTile,
   Sheet,
 } from '../../components/ui';
+import { cn } from '../../lib/cn';
 import { useDebounced } from '../../lib/useDebounced';
+import { ESCRITORIO, useMediaQuery } from '../../lib/useMediaQuery';
 import { AvisoCajaCerrada } from '../caja/AvisoCajaCerrada';
 import { useCajaActual } from '../caja/caja-api';
 import { useCategorias, useProductos } from '../inventario/inventario-api';
@@ -137,9 +139,70 @@ function LineaDelCarrito({
   );
 }
 
-/** Pantalla 3 (sección 6): nueva venta. */
-export function VenderPage() {
+/** Líneas del carrito, totales y botones; lo usan la hoja (móvil) y el panel lateral (escritorio). */
+function ContenidoCarrito({
+  lineas,
+  limiteDe,
+  onVaciar,
+}: {
+  lineas: LineaCarrito[];
+  limiteDe: (linea: LineaCarrito) => number | null;
+  onVaciar: () => void;
+}) {
+  if (lineas.length === 0) {
+    return (
+      <p className="py-6 text-center text-cuerpo text-ink-muted">
+        El carrito está vacío. Toca un producto para agregarlo.
+      </p>
+    );
+  }
+  return (
+    <>
+      <ul aria-label="Productos en el carrito">
+        {lineas.map((l) => (
+          <LineaDelCarrito key={l.clave} linea={l} limite={limiteDe(l)} />
+        ))}
+      </ul>
+      <Button variant="danger" block className="mt-3" onClick={onVaciar}>
+        Vaciar carrito
+      </Button>
+    </>
+  );
+}
+
+function TotalesCarrito({
+  totales,
+  cajaCerrada,
+  onCobrar,
+  className,
+}: {
+  totales: { subtotal: number; itbis: number; total: number };
+  cajaCerrada: boolean;
+  onCobrar: () => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn('flex flex-col gap-3', className)}>
+      <dl className="flex flex-col gap-1 text-sm text-ink-muted">
+        <div className="flex justify-between">
+          <dt>Subtotal</dt>
+          <dd className="tabular">{formatRD(totales.subtotal)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>ITBIS</dt>
+          <dd className="tabular">{formatRD(totales.itbis)}</dd>
+        </div>
+      </dl>
+      <Button variant="cobrar" block disabled={cajaCerrada} onClick={onCobrar}>
+        <span aria-live="polite">Cobrar {formatRD(totales.total)}</span>
+      </Button>
+    </div>
+  );
+}
+
+/** Pantalla 3 (sección 6): nueva venta. */ export function VenderPage() {
   const navigate = useNavigate();
+  const escritorio = useMediaQuery(ESCRITORIO);
   const negocio = useNegocio().data;
   const permitirSinStock = negocio?.permitirVentaSinStock ?? true;
   const lineas = useCarrito((s) => s.lineas);
@@ -170,8 +233,8 @@ export function VenderPage() {
     void navigate('/vender/cobro');
   };
 
-  return (
-    <div className="flex flex-col gap-4">
+  const productosYBusqueda = (
+    <div className="@container flex min-w-0 flex-col gap-4">
       <Encabezado
         titulo="Nueva venta"
         accion={
@@ -253,7 +316,8 @@ export function VenderPage() {
         <>
           <ul
             aria-label="Productos"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
+            // Columnas según el ancho que queda (con el carrito al lado en escritorio).
+            className="grid grid-cols-2 gap-3 @md:grid-cols-3 @3xl:grid-cols-4"
           >
             {lista.map((p) => (
               <li key={p.id}>
@@ -293,7 +357,7 @@ export function VenderPage() {
         </>
       )}
 
-      {lineas.length > 0 && (
+      {!escritorio && lineas.length > 0 && (
         <BarraAccion className="flex-row">
           <Button
             variant="secondary"
@@ -311,55 +375,29 @@ export function VenderPage() {
         </BarraAccion>
       )}
 
-      <Sheet
-        open={carritoAbierto}
-        onClose={() => {
-          setCarritoAbierto(false);
-        }}
-        title={`Carrito · ${textoArticulos(articulos)}`}
-        footer={
-          lineas.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              <dl className="flex flex-col gap-1 text-sm text-ink-muted">
-                <div className="flex justify-between">
-                  <dt>Subtotal</dt>
-                  <dd className="tabular">{formatRD(totales.subtotal)}</dd>
-                </div>
-                <div className="flex justify-between">
-                  <dt>ITBIS</dt>
-                  <dd className="tabular">{formatRD(totales.itbis)}</dd>
-                </div>
-              </dl>
-              <Button variant="cobrar" block disabled={cajaCerrada} onClick={cobrar}>
-                Cobrar {formatRD(totales.total)}
-              </Button>
-            </div>
-          ) : undefined
-        }
-      >
-        {lineas.length === 0 ? (
-          <p className="py-6 text-center text-cuerpo text-ink-muted">El carrito está vacío.</p>
-        ) : (
-          <>
-            <ul aria-label="Productos en el carrito">
-              {lineas.map((l) => (
-                <LineaDelCarrito key={l.clave} linea={l} limite={limiteDe(l)} />
-              ))}
-            </ul>
-            <Button
-              variant="danger"
-              block
-              className="mt-3"
-              onClick={() => {
-                vaciar();
-                setCarritoAbierto(false);
-              }}
-            >
-              Vaciar carrito
-            </Button>
-          </>
-        )}
-      </Sheet>
+      {!escritorio && (
+        <Sheet
+          open={carritoAbierto}
+          onClose={() => {
+            setCarritoAbierto(false);
+          }}
+          title={`Carrito · ${textoArticulos(articulos)}`}
+          footer={
+            lineas.length > 0 ? (
+              <TotalesCarrito totales={totales} cajaCerrada={cajaCerrada} onCobrar={cobrar} />
+            ) : undefined
+          }
+        >
+          <ContenidoCarrito
+            lineas={lineas}
+            limiteDe={limiteDe}
+            onVaciar={() => {
+              vaciar();
+              setCarritoAbierto(false);
+            }}
+          />
+        </Sheet>
+      )}
 
       <VentaLibreSheet
         open={libreAbierta}
@@ -367,6 +405,35 @@ export function VenderPage() {
           setLibreAbierta(false);
         }}
       />
+    </div>
+  );
+
+  if (!escritorio) return productosYBusqueda;
+
+  // Escritorio: productos a la izquierda y el carrito siempre a la vista a la derecha.
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      {productosYBusqueda}
+      <aside
+        aria-label="Carrito"
+        className="sticky top-8 flex max-h-[calc(100dvh-4rem)] flex-col rounded-lg border border-line bg-surface-raised shadow-card"
+      >
+        <h2 className="flex items-center gap-2 border-b border-line px-4 py-3 text-titulo-2">
+          <ShoppingCart size={20} strokeWidth={1.75} aria-hidden />
+          Carrito · {textoArticulos(articulos)}
+        </h2>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
+          <ContenidoCarrito lineas={lineas} limiteDe={limiteDe} onVaciar={vaciar} />
+        </div>
+        {lineas.length > 0 && (
+          <TotalesCarrito
+            totales={totales}
+            cajaCerrada={cajaCerrada}
+            onCobrar={cobrar}
+            className="border-t border-line px-4 py-3"
+          />
+        )}
+      </aside>
     </div>
   );
 }

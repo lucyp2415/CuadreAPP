@@ -174,6 +174,41 @@ describe('Vender', () => {
     expect(screen.queryByRole('button', { name: 'Anular venta' })).not.toBeInTheDocument();
   });
 
+  it('en escritorio el carrito queda al lado de los productos, sin ventana emergente', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === '(min-width: 1024px)',
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    const usuario = userEvent.setup();
+    apiVentas();
+    const { router } = renderApp('/vender');
+
+    const carrito = await screen.findByRole('complementary', { name: 'Carrito' });
+    expect(carrito).toHaveTextContent('El carrito está vacío');
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Arroz Libra/ }));
+
+    const lineas = within(carrito).getByRole('list', { name: 'Productos en el carrito' });
+    expect(within(lineas).getAllByRole('listitem')).toHaveLength(2);
+    await usuario.click(
+      within(carrito).getByRole('button', { name: 'Agregar uno de Arroz Libra' }),
+    );
+    expect(within(carrito).getByText('Carrito · 3 artículos')).toBeInTheDocument();
+    // Ni barra de abajo ni botón para abrir el carrito.
+    expect(screen.queryByRole('button', { name: /^Carrito \(/ })).not.toBeInTheDocument();
+
+    await usuario.click(within(carrito).getByRole('button', { name: 'Cobrar RD$ 124.00' }));
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe('/vender/cobro');
+    });
+  });
+
   it('cobra un pago combinado repartido entre efectivo y transferencia', async () => {
     const usuario = userEvent.setup();
     const combinada = {
