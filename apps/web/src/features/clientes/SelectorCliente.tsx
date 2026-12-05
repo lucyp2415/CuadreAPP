@@ -1,4 +1,4 @@
-import { type ClienteDatos, formatTelefono } from '@cuadre/shared';
+import { type ClienteDatos, formatTelefono, nombreCliente } from '@cuadre/shared';
 import { Search, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/ui';
@@ -9,13 +9,22 @@ import { EtiquetaSaldo } from './ClientesPage';
 
 const MAX_RESULTADOS = 8;
 
-/** Elegir (o crear al momento) el cliente de una venta fiada. */
+/**
+ * Elegir (o crear al momento) el cliente de una venta: obligatorio al fiar, opcional en las
+ * demás (clientes frecuentes).
+ */
 export function SelectorCliente({
   cliente,
   onCambiar,
+  titulo = '¿A quién le fías?',
+  etiqueta = 'Cliente del fiado',
 }: {
   cliente: ClienteDatos | null;
   onCambiar: (cliente: ClienteDatos | null) => void;
+  /** Pregunta encima del buscador. */
+  titulo?: string;
+  /** Nombre accesible del cliente elegido. */
+  etiqueta?: string;
 }) {
   const [texto, setTexto] = useState('');
   const buscar = useDebounced(texto.trim());
@@ -25,11 +34,11 @@ export function SelectorCliente({
   if (cliente) {
     return (
       <section
-        aria-label="Cliente del fiado"
+        aria-label={etiqueta}
         className="flex items-center gap-3 rounded-md border border-brand bg-brand-soft p-3 text-brand-ink"
       >
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-cuerpo font-semibold">{cliente.nombre}</span>
+          <span className="truncate text-cuerpo font-semibold">{nombreCliente(cliente)}</span>
           <span className="text-sm">
             {cliente.telefono ? formatTelefono(cliente.telefono) : 'Sin teléfono'}
           </span>
@@ -51,7 +60,7 @@ export function SelectorCliente({
 
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 text-etiqueta text-ink">¿A quién le fías?</legend>
+      <legend className="mb-1 text-etiqueta text-ink">{titulo}</legend>
       <div className="relative">
         <Search
           size={20}
@@ -62,7 +71,7 @@ export function SelectorCliente({
         <input
           type="search"
           aria-label="Buscar cliente"
-          placeholder="Buscar por nombre o teléfono"
+          placeholder="Buscar por nombre, teléfono o correo"
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);
@@ -87,7 +96,7 @@ export function SelectorCliente({
                 className="flex min-h-14 w-full items-center gap-3 rounded-md border border-line-strong px-4 py-2 text-left hover:bg-surface-sunken"
               >
                 <span className="min-w-0 flex-1 truncate text-cuerpo font-semibold">
-                  {c.nombre}
+                  {nombreCliente(c)}
                 </span>
                 <EtiquetaSaldo saldo={c.saldo} />
               </button>

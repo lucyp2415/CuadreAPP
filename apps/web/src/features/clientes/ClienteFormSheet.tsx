@@ -23,12 +23,18 @@ interface Props {
 function valoresDe(cliente?: ClienteDatos, nombre = ''): CrearClienteInput {
   return {
     nombre: cliente?.nombre ?? nombre,
+    apellido: cliente?.apellido ?? '',
     telefono: cliente?.telefono ? formatTelefono(cliente.telefono) : '',
+    email: cliente?.email ?? '',
+    direccion: cliente?.direccion ?? '',
     nota: cliente?.nota ?? '',
   };
 }
 
-/** Crear o editar un cliente: nombre, teléfono (para el recordatorio por WhatsApp) y nota. */
+/**
+ * Crear o editar un cliente: nombre (obligatorio), apellido, teléfono (recordatorios por
+ * WhatsApp), correo (promociones), dirección y nota.
+ */
 export function ClienteFormSheet({ open, onClose, cliente, nombreInicial, onGuardado }: Props) {
   const crear = useCrearCliente();
   const actualizar = useActualizarCliente(cliente?.id ?? '');
@@ -83,6 +89,12 @@ export function ClienteFormSheet({ open, onClose, cliente, nombreInicial, onGuar
           {...register('nombre')}
         />
         <Input
+          label="Apellido (opcional)"
+          autoComplete="off"
+          error={errors.apellido?.message}
+          {...register('apellido')}
+        />
+        <Input
           label="Teléfono (opcional)"
           type="tel"
           inputMode="tel"
@@ -91,6 +103,22 @@ export function ClienteFormSheet({ open, onClose, cliente, nombreInicial, onGuar
           hint="Para recordatorios por WhatsApp. Si es extranjero, escribe + y el código del país."
           error={errors.telefono?.message}
           {...register('telefono')}
+        />
+        <Input
+          label="Correo (opcional)"
+          type="email"
+          inputMode="email"
+          autoComplete="off"
+          placeholder="cliente@correo.com"
+          hint="Para enviarle promociones."
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <Input
+          label="Dirección (opcional)"
+          autoComplete="off"
+          error={errors.direccion?.message}
+          {...register('direccion')}
         />
         <Input
           label="Nota (opcional)"

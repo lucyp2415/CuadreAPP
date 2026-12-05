@@ -19,7 +19,7 @@ const OPCIONES = [
   {
     to: '/clientes',
     label: 'Clientes y fiado',
-    detalle: 'Quién te debe, abonos y recordatorios',
+    detalle: 'Clientes frecuentes, quién te debe y abonos',
     icon: Users,
   },
   { to: '/ajustes', label: 'Ajustes', detalle: 'Negocio, ITBIS, tema y sesión', icon: Settings },

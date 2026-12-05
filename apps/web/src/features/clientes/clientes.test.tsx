@@ -24,7 +24,10 @@ import { useCarrito } from '../vender/carrito';
 const ROSA: ClienteDatos = {
   id: 'cli-1',
   nombre: 'Rosa Peña',
+  apellido: null,
   telefono: '8095550123',
+  email: null,
+  direccion: null,
   nota: null,
   activo: true,
   saldo: 60000,
@@ -32,7 +35,10 @@ const ROSA: ClienteDatos = {
 const JUAN: ClienteDatos = {
   id: 'cli-2',
   nombre: 'Juan Pérez',
+  apellido: null,
   telefono: null,
+  email: null,
+  direccion: null,
   nota: null,
   activo: true,
   saldo: 0,
@@ -379,8 +385,90 @@ describe('Clientes y fiado', () => {
     await waitFor(() => {
       expect(cuerpoEnviado(fetch, 'POST /clientes')).toEqual({
         nombre: 'Ana Nueva',
+        apellido: null,
         telefono: '8295551234',
+        email: null,
+        direccion: null,
         nota: null,
+      });
+    });
+  });
+
+  it('registra un cliente frecuente con apellido, correo y dirección', async () => {
+    const usuario = userEvent.setup();
+    const MARIA: ClienteDatos = {
+      id: 'cli-9',
+      nombre: 'María',
+      apellido: 'Gómez',
+      telefono: '8095550000',
+      email: 'maria@correo.com',
+      direccion: 'Av. Duarte 20',
+      nota: null,
+      activo: true,
+      saldo: 0,
+    };
+    const fetch = api('DUENO', {
+      'POST /clientes': () => json(201, MARIA),
+      'GET /clientes/cli-9/estado-cuenta': () =>
+        json(200, { cliente: MARIA, fiado: 0, abonado: 0, saldo: 0, movimientos: [] }),
+    });
+    renderApp('/clientes');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Nuevo' }));
+    const hoja = screen.getByRole('dialog', { name: 'Nuevo cliente' });
+    await usuario.type(within(hoja).getByLabelText('Nombre'), 'María');
+    await usuario.type(within(hoja).getByLabelText('Apellido (opcional)'), 'Gómez');
+    await usuario.type(within(hoja).getByLabelText(/Teléfono/), '809-555-0000');
+    await usuario.type(within(hoja).getByLabelText('Correo (opcional)'), 'maria@');
+    await usuario.click(within(hoja).getByRole('button', { name: 'Agregar cliente' }));
+    expect(await within(hoja).findByText(/Ese correo no parece válido/)).toBeInTheDocument();
+
+    await usuario.type(within(hoja).getByLabelText('Correo (opcional)'), 'correo.com');
+    await usuario.type(within(hoja).getByLabelText('Dirección (opcional)'), 'Av. Duarte 20');
+    await usuario.click(within(hoja).getByRole('button', { name: 'Agregar cliente' }));
+
+    expect(await screen.findByRole('heading', { name: 'María Gómez' })).toBeInTheDocument();
+    const contacto = screen.getByRole('region', { name: 'Datos de contacto' });
+    expect(within(contacto).getByRole('link', { name: 'maria@correo.com' })).toHaveAttribute(
+      'href',
+      'mailto:maria@correo.com',
+    );
+    expect(within(contacto).getByText('Av. Duarte 20')).toBeInTheDocument();
+    expect(cuerpoEnviado(fetch, 'POST /clientes')).toEqual({
+      nombre: 'María',
+      apellido: 'Gómez',
+      telefono: '8095550000',
+      email: 'maria@correo.com',
+      direccion: 'Av. Duarte 20',
+      nota: null,
+    });
+  });
+
+  it('en una venta normal el cliente es opcional', async () => {
+    const usuario = userEvent.setup();
+    useCarrito.getState().agregarLibre(5000);
+    const fetch = api('CAJERO', {
+      'GET /caja/actual': () => json(200, { caja: { id: 'caja-1' } }),
+      'POST /ventas': () => json(201, { id: 'venta-1' }),
+    });
+    renderApp('/vender/cobro');
+
+    // Sin cliente se puede confirmar.
+    await usuario.click(await screen.findByRole('radio', { name: 'Tarjeta' }));
+    expect(screen.getByRole('button', { name: 'Confirmar venta RD$ 50.00' })).toBeEnabled();
+
+    await usuario.click(screen.getByRole('button', { name: 'Agregar cliente (opcional)' }));
+    await usuario.type(screen.getByLabelText('Buscar cliente'), 'juan');
+    await usuario.click(await screen.findByRole('button', { name: /Juan Pérez/ }));
+    expect(screen.getByRole('region', { name: 'Cliente de la venta' })).toHaveTextContent(
+      'Juan Pérez',
+    );
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 50.00' }));
+
+    await waitFor(() => {
+      expect(cuerpoEnviado(fetch, 'POST /ventas')).toMatchObject({
+        metodoPago: 'TARJETA',
+        clienteId: 'cli-2',
       });
     });
   });

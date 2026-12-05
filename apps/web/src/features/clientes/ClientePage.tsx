@@ -5,6 +5,7 @@ import {
   type MetodoDinero,
   mensajeRecordatorio,
   type MovimientoCuenta,
+  nombreCliente,
   numeroVenta,
   SIGNO_MENOS,
 } from '@cuadre/shared';
@@ -303,7 +304,7 @@ export function ClientePage() {
   return (
     <div className="flex flex-col gap-5">
       <Encabezado
-        titulo={cliente.nombre}
+        titulo={nombreCliente(cliente)}
         volverA="/clientes"
         volverLabel="Volver a Clientes"
         accion={
@@ -370,13 +371,37 @@ export function ClientePage() {
             <dd className="tabular">{formatRD(abonado)}</dd>
           </div>
         </dl>
-        {(cliente.telefono ?? cliente.nota) && (
-          <p className="text-sm text-ink-muted">
-            {[cliente.telefono && formatTelefono(cliente.telefono), cliente.nota]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
+      </section>
+
+      <section
+        aria-label="Datos de contacto"
+        className="flex flex-col gap-2 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
+      >
+        <h2 className="text-etiqueta">Datos de contacto</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-cuerpo">
+          <dt className="text-ink-muted">Teléfono</dt>
+          <dd className="tabular">
+            {cliente.telefono ? formatTelefono(cliente.telefono) : 'Sin teléfono'}
+          </dd>
+          <dt className="text-ink-muted">Correo</dt>
+          <dd className="break-all">
+            {cliente.email ? (
+              <a href={`mailto:${cliente.email}`} className="text-brand-ink underline">
+                {cliente.email}
+              </a>
+            ) : (
+              'Sin correo'
+            )}
+          </dd>
+          <dt className="text-ink-muted">Dirección</dt>
+          <dd>{cliente.direccion ?? 'Sin dirección'}</dd>
+          {cliente.nota && (
+            <>
+              <dt className="text-ink-muted">Nota</dt>
+              <dd>{cliente.nota}</dd>
+            </>
+          )}
+        </dl>
       </section>
 
       <div className="flex flex-col gap-3">

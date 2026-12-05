@@ -1,4 +1,4 @@
-import { type ClienteDatos, formatRD, formatTelefono } from '@cuadre/shared';
+import { type ClienteDatos, formatRD, formatTelefono, nombreCliente } from '@cuadre/shared';
 import { ChevronRight, Search, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -35,13 +35,15 @@ function FilaCliente({ cliente }: { cliente: ClienteDatos }) {
           aria-hidden
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-mango-soft text-etiqueta font-bold text-mango-ink"
         >
-          {iniciales(cliente.nombre)}
+          {iniciales(nombreCliente(cliente))}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-cuerpo font-semibold">{cliente.nombre}</span>
-          {cliente.telefono && (
-            <span className="text-sm text-ink-muted tabular">
-              {formatTelefono(cliente.telefono)}
+          <span className="truncate text-cuerpo font-semibold">{nombreCliente(cliente)}</span>
+          {(cliente.telefono ?? cliente.email) && (
+            <span className="truncate text-sm text-ink-muted tabular">
+              {[cliente.telefono && formatTelefono(cliente.telefono), cliente.email]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           )}
         </span>
@@ -122,7 +124,7 @@ export function ClientesPage() {
         <input
           type="search"
           aria-label="Buscar cliente por nombre o teléfono"
-          placeholder="Buscar por nombre o teléfono"
+          placeholder="Buscar por nombre, teléfono o correo"
           value={texto}
           onChange={(e) => {
             setTexto(e.target.value);
@@ -180,7 +182,7 @@ export function ClientesPage() {
           }
         >
           {!buscar && !todos && !desactivados
-            ? 'Cuando vendas fiado, el cliente aparece aquí.'
+            ? 'Cuando vendas fiado, el cliente aparece aquí. Tus clientes frecuentes están en “Todos”.'
             : undefined}
         </EmptyState>
       ) : (

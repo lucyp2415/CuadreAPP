@@ -7,7 +7,7 @@ import {
   porcentajeACentesimas,
   SIGNO_MENOS,
 } from '@cuadre/shared';
-import { Percent } from 'lucide-react';
+import { Percent, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Navigate, useNavigate } from 'react-router';
@@ -50,7 +50,9 @@ export function CobroPage() {
   const crear = useCrearVenta();
   const cajaCerrada = useCajaActual().data?.caja === null;
   const [recibido, setRecibido] = useState(0);
+  // Obligatorio al fiar; en las demás ventas, opcional (clientes frecuentes).
   const [cliente, setCliente] = useState<ClienteDatos | null>(null);
+  const [conCliente, setConCliente] = useState(false);
   const [conDescuento, setConDescuento] = useState(false);
   const [descuentoTexto, setDescuentoTexto] = useState('');
   const [partes, setPartes] = useState<Record<MetodoDinero, number>>({
@@ -104,7 +106,7 @@ export function CobroPage() {
         // En el combinado la parte en efectivo se toma exacta (sin devuelta).
         recibido: efectivo ? entregado : null,
         ...(mixto ? { pagos } : {}),
-        ...(fiado && cliente ? { clienteId: cliente.id } : {}),
+        ...(cliente ? { clienteId: cliente.id } : {}),
         ...(porcentaje > 0 ? { descuentoPorcentaje: porcentaje } : {}),
         ...(vendedorId ? { vendedorId } : {}),
       },
@@ -199,7 +201,37 @@ export function CobroPage() {
         columnas={2}
       />
 
-      {fiado && <SelectorCliente cliente={cliente} onCambiar={setCliente} />}
+      {fiado ? (
+        <SelectorCliente cliente={cliente} onCambiar={setCliente} />
+      ) : cliente || conCliente ? (
+        <div className="flex flex-col gap-2">
+          <SelectorCliente
+            cliente={cliente}
+            onCambiar={setCliente}
+            titulo="Cliente (opcional)"
+            etiqueta="Cliente de la venta"
+          />
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setCliente(null);
+              setConCliente(false);
+            }}
+          >
+            Vender sin cliente
+          </Button>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          onClick={() => {
+            setConCliente(true);
+          }}
+        >
+          <UserRound size={20} strokeWidth={1.75} aria-hidden />
+          Agregar cliente (opcional)
+        </Button>
+      )}
 
       {mixto && <RepartoPago total={total} partes={partes} onCambiar={setPartes} />}
 
