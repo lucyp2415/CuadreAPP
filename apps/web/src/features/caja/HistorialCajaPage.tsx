@@ -1,5 +1,6 @@
 import { formatRD } from '@cuadre/shared';
-import { History } from 'lucide-react';
+import { History, Receipt } from 'lucide-react';
+import { Link } from 'react-router';
 import { Aviso, Button, EmptyState, Encabezado } from '../../components/ui';
 import { formatFechaHora } from '../../lib/fechas';
 import { useHistorialCaja } from './caja-api';
@@ -49,6 +50,14 @@ export function HistorialCajaPage() {
                 </span>
                 <MontoDiferencia diferencia={c.diferencia ?? 0} />
               </div>
+              <Link
+                to={`/caja/${c.id}`}
+                aria-label={`Ver recibo del cierre ${c.cerradaEn ? formatFechaHora(new Date(c.cerradaEn)) : ''}`}
+                className="inline-flex h-12 items-center gap-2 self-start rounded-md px-2 text-base font-bold text-ink hover:bg-surface-sunken"
+              >
+                <Receipt size={20} strokeWidth={1.75} aria-hidden />
+                Ver recibo
+              </Link>
             </li>
           ))}
         </ul>

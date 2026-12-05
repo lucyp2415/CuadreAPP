@@ -280,6 +280,7 @@ describe('Clientes y fiado', () => {
       numero: 9,
       creadaEn: '2026-12-05T15:00:00.000Z',
       metodoPago: 'FIADO',
+      pagos: [{ metodo: 'FIADO', monto: 18500 }],
       subtotal: 18500,
       itbis: 0,
       descuento: 0,

@@ -28,6 +28,8 @@ export interface ReceiptProps {
   descuentoPct?: number;
   total: number;
   metodoPago: MetodoPago;
+  /** Reparto por método; se lista solo si el pago es combinado (MIXTO). */
+  pagos?: { metodo: MetodoPago; monto: number }[];
   /** Efectivo entregado (solo efectivo). */
   recibido?: number | null;
   devuelta?: number | null;
@@ -42,6 +44,7 @@ const METODO: Record<MetodoPago, string> = {
   TARJETA: 'Tarjeta',
   TRANSFERENCIA: 'Transferencia',
   FIADO: 'Fiado',
+  MIXTO: 'Combinado',
 };
 
 function Linea({
@@ -75,6 +78,7 @@ export function Receipt({
   descuentoPct = 0,
   total,
   metodoPago,
+  pagos = [],
   recibido,
   devuelta,
   cliente,
@@ -130,7 +134,16 @@ export function Receipt({
       <Linea izquierda="Total" derecha={formatRD(total)} fuerte />
       <div className={separador} />
       <Linea izquierda="Pago" derecha={METODO[metodoPago]} />
-      {recibido != null && <Linea izquierda="Efectivo" derecha={formatRD(recibido)} />}
+      {metodoPago === 'MIXTO' &&
+        pagos.map((p) => (
+          <Linea key={p.metodo} izquierda={`  ${METODO[p.metodo]}`} derecha={formatRD(p.monto)} />
+        ))}
+      {recibido != null && (
+        <Linea
+          izquierda={metodoPago === 'MIXTO' ? 'Efectivo recibido' : 'Efectivo'}
+          derecha={formatRD(recibido)}
+        />
+      )}
       {devuelta != null && <Linea izquierda="Devuelta" derecha={formatRD(devuelta)} />}
 
       <div className={separador} />

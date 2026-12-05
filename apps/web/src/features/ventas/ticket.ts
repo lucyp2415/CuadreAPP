@@ -13,6 +13,7 @@ const METODO = {
   TARJETA: 'Tarjeta',
   TRANSFERENCIA: 'Transferencia',
   FIADO: 'Fiado',
+  MIXTO: 'Combinado',
 } as const;
 
 export function nombreMetodo(metodo: VentaDatos['metodoPago']): string {
@@ -35,6 +36,7 @@ export function propsTicket(
     descuentoPct: venta.descuentoPct,
     total: venta.total,
     metodoPago: venta.metodoPago,
+    pagos: venta.pagos,
     recibido: venta.recibido,
     devuelta: venta.devuelta,
     cliente: venta.cliente?.nombre ?? null,
@@ -59,6 +61,9 @@ export function textoTicket(venta: VentaDatos, negocio: NegocioDatos): string {
     `ITBIS: ${formatRD(venta.itbis)}`,
     `*Total: ${formatRD(venta.total)}*`,
     `Pago: ${nombreMetodo(venta.metodoPago)}`,
+    ...(venta.metodoPago === 'MIXTO'
+      ? venta.pagos.map((p) => `  ${nombreMetodo(p.metodo)}: ${formatRD(p.monto)}`)
+      : []),
     ...(venta.recibido !== null ? [`Efectivo: ${formatRD(venta.recibido)}`] : []),
     ...(venta.devuelta !== null ? [`Devuelta: ${formatRD(venta.devuelta)}`] : []),
     '',

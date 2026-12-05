@@ -59,6 +59,7 @@ const VENTAS: ListaVentas = {
       numero: 7,
       creadaEn: new Date().toISOString(),
       metodoPago: 'EFECTIVO',
+      pagos: [{ metodo: 'EFECTIVO', monto: 35000 }],
       subtotal: 35000,
       itbis: 0,
       descuento: 0,
@@ -122,9 +123,11 @@ describe('Inicio y reportes', () => {
     expect(await within(balance).findByText('−RD$ 30.00')).toBeInTheDocument();
     expect(screen.getByText('3 ventas')).toBeInTheDocument();
     expect(screen.getByText('2 gastos')).toBeInTheDocument();
+    // Con la caja cerrada, el turno se abre desde Inicio.
     expect(
-      await screen.findByRole('link', { name: 'La caja está cerrada. Abrir caja' }),
-    ).toHaveAttribute('href', '/caja');
+      await screen.findByRole('heading', { name: 'La caja está cerrada' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir caja con RD$ 0.00' })).toBeEnabled();
     expect(screen.getByRole('link', { name: 'Nueva venta' })).toHaveAttribute('href', '/vender');
     expect(screen.getByRole('link', { name: 'Nuevo gasto' })).toHaveAttribute(
       'href',

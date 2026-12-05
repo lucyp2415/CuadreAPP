@@ -35,6 +35,9 @@ const ABIERTA: CajaConResumen = {
     ],
     cantidadAbonos: 1,
     cantidadGastos: 1,
+    cantidadVentas: 3,
+    totalVentas: 80000,
+    totalGastos: 12500,
   },
 };
 
@@ -117,10 +120,17 @@ describe('Caja', () => {
     expect(within(resumen).getByText('Efectivo esperado').nextSibling).toHaveTextContent(
       '1,325.00',
     );
-    expect(within(resumen).getByText('Tarjeta (1 venta)')).toBeInTheDocument();
+    // Lo vendido en el turno, por método y en total.
+    const vendido = screen.getByRole('region', { name: 'Vendido en este turno' });
+    const porMetodo = within(vendido).getByLabelText('Vendido por método');
+    expect(porMetodo).toHaveTextContent('Efectivo (2 ventas)');
+    expect(porMetodo).toHaveTextContent('Tarjeta (1 venta)');
+    expect(porMetodo).toHaveTextContent('Total vendido (3 ventas)');
+    expect(porMetodo).toHaveTextContent('800.00');
 
     await usuario.click(screen.getByRole('button', { name: 'Cerrar caja' }));
     const hoja = screen.getByRole('dialog', { name: 'Cerrar caja' });
+    expect(within(hoja).getByText('Vendido en este turno')).toBeInTheDocument();
     expect(within(hoja).getByRole('button', { name: 'Cerrar con RD$ 0.00' })).toBeDisabled();
     await teclear(hoja, '1300');
     expect(within(hoja).getByText('Faltante')).toBeInTheDocument();
@@ -131,6 +141,43 @@ describe('Caja', () => {
     expect(resultado).toHaveTextContent('Falta efectivo');
     expect(resultado).toHaveTextContent('Contaste RD$ 1,300.00 · se esperaba RD$ 1,325.00');
     expect(cuerpoEnviado(fetch, 'POST /caja/cerrar')).toEqual({ efectivoContado: 130000 });
+
+    // Recibo de cierre para imprimir: quién, lo vendido por método y el cuadre con signo.
+    const recibo = await screen.findByRole('article', { name: 'Recibo de cierre de caja' });
+    expect(recibo).toHaveTextContent('CIERRE DE CAJA');
+    expect(recibo).toHaveTextContent('Cerró: Cajero');
+    expect(recibo).toHaveTextContent('Tarjeta (1)RD$ 400.00');
+    expect(recibo).toHaveTextContent('Total vendido (3 ventas)RD$ 800.00');
+    expect(recibo).toHaveTextContent('Diferencia (FALTANTE)−RD$ 25.00');
+    const imprimir = vi.fn();
+    vi.stubGlobal('print', imprimir);
+    await usuario.click(screen.getByRole('button', { name: 'Imprimir recibo de cierre' }));
+    expect(imprimir).toHaveBeenCalled();
+  });
+
+  it('desde Inicio, "Cerrar caja" abre la hoja de cierre', async () => {
+    const usuario = userEvent.setup();
+    api({
+      'GET /caja/actual': () => json(200, { caja: ABIERTA }),
+      'GET /reportes/resumen': () => json(503, {}),
+      'GET /ventas': () =>
+        json(200, { ventas: [], resumen: { cantidad: 0, total: 0, anuladas: 0 } }),
+      'GET /gastos': () => json(200, { gastos: [], resumen: { cantidad: 0, total: 0 } }),
+    });
+    renderApp('/');
+
+    const turno = await screen.findByRole('region', { name: 'Turno de caja' });
+    expect(turno).toHaveTextContent('Vendido en el turno (3 ventas)');
+    await usuario.click(within(turno).getByRole('button', { name: 'Cerrar caja' }));
+    expect(await screen.findByRole('dialog', { name: 'Cerrar caja' })).toBeInTheDocument();
+  });
+
+  it('reimprime el recibo de una caja anterior', async () => {
+    api({ 'GET /caja/caja-1': () => json(200, CERRADA) });
+    renderApp('/caja/caja-1');
+    const recibo = await screen.findByRole('article', { name: 'Recibo de cierre de caja' });
+    expect(recibo).toHaveTextContent('Contado');
+    expect(screen.getByRole('button', { name: 'Imprimir recibo de cierre' })).toBeInTheDocument();
   });
 
   it('lista las cajas anteriores con su resultado en texto', async () => {

@@ -43,6 +43,14 @@ export function useCerrarCaja() {
   });
 }
 
+/** Una caja con su resumen, para ver o reimprimir el recibo de cierre. */
+export function useCaja(id: string) {
+  return useQuery({
+    queryKey: ['caja', 'una', id],
+    queryFn: ({ signal }) => api<CajaConResumen>(`/caja/${encodeURIComponent(id)}`, { signal }),
+  });
+}
+
 /** Cajas cerradas por páginas (las más recientes primero). */
 export function useHistorialCaja() {
   return useInfiniteQuery({

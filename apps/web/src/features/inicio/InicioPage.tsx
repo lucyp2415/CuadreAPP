@@ -1,9 +1,11 @@
 import { diaEnRD, formatRD } from '@cuadre/shared';
-import { ChevronRight, LockKeyhole, Minus, Plus, Receipt, Wallet } from 'lucide-react';
-import { Link } from 'react-router';
-import { Amount, Aviso, EmptyState } from '../../components/ui';
+import { LockKeyhole, Minus, Plus, Receipt, Wallet } from 'lucide-react';
+import { Link, useNavigate } from 'react-router';
+import { Amount, Aviso, Button, EmptyState } from '../../components/ui';
+import { formatFechaHora } from '../../lib/fechas';
 import { useSesion } from '../auth/sesion';
 import { useCajaActual } from '../caja/caja-api';
+import { AbrirCaja } from '../caja/CajaPage';
 import { useGastos } from '../gastos/gastos-api';
 import { useResumen } from '../reportes/reportes-api';
 import { FilaGasto, FilaVenta } from '../ventas/FilasMovimiento';
@@ -12,48 +14,70 @@ import { useVentas } from '../ventas/ventas-api';
 
 const ULTIMOS = 5;
 
+const claseAccion =
+  'inline-flex h-12 items-center justify-center gap-2 rounded-md px-4 text-base font-bold';
+
+/**
+ * El turno de caja en Inicio: cerrada, se abre aquí mismo con el monto para la devuelta;
+ * abierta, muestra lo vendido en el turno y lleva a ver o cerrar la caja (con su recibo).
+ */
 function EstadoCaja() {
   const caja = useCajaActual();
+  const navigate = useNavigate();
   if (!caja.data) return null;
   const abierta = caja.data.caja;
+  if (!abierta) return <AbrirCaja />;
+  const r = abierta.resumen;
   return (
-    <Link
-      to="/caja"
-      aria-label={
-        abierta
-          ? `Caja abierta. Efectivo esperado ${formatRD(abierta.resumen.efectivoEsperado)}. Ver caja`
-          : 'La caja está cerrada. Abrir caja'
-      }
-      className="flex min-h-16 items-center gap-3 rounded-lg border border-line bg-surface-raised px-4 py-3 shadow-card hover:bg-surface-sunken"
+    <section
+      aria-label="Turno de caja"
+      className="flex flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
     >
-      {abierta ? (
+      <div className="flex items-center gap-3">
         <Wallet size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
-      ) : (
-        <LockKeyhole size={24} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
-      )}
-      <span className="flex flex-1 flex-col">
-        <span className="text-cuerpo font-semibold">
-          {abierta ? 'Caja abierta' : 'La caja está cerrada'}
+        <span className="flex flex-col">
+          <span className="text-cuerpo font-semibold">Caja abierta</span>
+          <span className="text-sm text-ink-muted">
+            Abrió {abierta.abiertaPor.nombre} · {formatFechaHora(new Date(abierta.abiertaEn))}
+          </span>
         </span>
-        <span className="text-sm text-ink-muted tabular">
-          {abierta ? (
-            <>
-              Efectivo esperado{' '}
-              <span className="whitespace-nowrap">
-                {formatRD(abierta.resumen.efectivoEsperado)}
-              </span>
-            </>
-          ) : (
-            'Ábrela para empezar a vender'
-          )}
-        </span>
-      </span>
-      <span className="text-sm font-bold">{abierta ? 'Ver caja' : 'Abrir caja'}</span>
-      <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
-    </Link>
+      </div>
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="flex flex-col">
+          <dt className="text-sm text-ink-muted">
+            Vendido en el turno ({r.cantidadVentas} {r.cantidadVentas === 1 ? 'venta' : 'ventas'})
+          </dt>
+          <dd>
+            <Amount cents={r.totalVentas} tipo="ingreso" />
+          </dd>
+        </div>
+        <div className="flex flex-col">
+          <dt className="text-sm text-ink-muted">Efectivo esperado</dt>
+          <dd>
+            <Amount cents={r.efectivoEsperado} />
+          </dd>
+        </div>
+      </dl>
+      <div className="grid grid-cols-2 gap-3">
+        <Link
+          to="/caja"
+          className={`${claseAccion} border border-line-strong text-ink hover:bg-surface-sunken`}
+        >
+          Ver caja
+        </Link>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void navigate('/caja', { state: { cerrar: true } });
+          }}
+        >
+          <LockKeyhole size={20} strokeWidth={1.75} aria-hidden />
+          Cerrar caja
+        </Button>
+      </div>
+    </section>
   );
 }
-
 /** Pantalla 2 (sección 6): balance del día, caja, accesos rápidos y últimos movimientos. */
 export function InicioPage() {
   const usuario = useSesion((s) => s.usuario);

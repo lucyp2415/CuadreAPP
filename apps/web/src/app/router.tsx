@@ -6,6 +6,7 @@ import { RaizSesion, RequiereSesion, SoloDueno, SoloSinSesion } from '../feature
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegistroPage } from '../features/auth/RegistroPage';
 import { CajaPage } from '../features/caja/CajaPage';
+import { CierreCajaPage } from '../features/caja/CierreCajaPage';
 import { HistorialCajaPage } from '../features/caja/HistorialCajaPage';
 import { ClientePage } from '../features/clientes/ClientePage';
 import { ClientesPage } from '../features/clientes/ClientesPage';
@@ -54,6 +55,7 @@ export const rutas: RouteObject[] = [
               { path: '/gastos/:id', element: <GastoPage /> },
               { path: '/caja', element: <CajaPage /> },
               { path: '/caja/historial', element: <HistorialCajaPage /> },
+              { path: '/caja/:id', element: <CierreCajaPage /> },
               { path: '/clientes', element: <ClientesPage /> },
               { path: '/clientes/:id', element: <ClientePage /> },
               { path: '/inventario', element: <InventarioPage /> },

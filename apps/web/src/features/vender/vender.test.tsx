@@ -48,6 +48,7 @@ const VENTA: VentaDatos = {
   numero: 7,
   creadaEn: '2026-12-04T18:30:00.000Z',
   metodoPago: 'EFECTIVO',
+  pagos: [{ metodo: 'EFECTIVO', monto: 15050 }],
   subtotal: 13250,
   itbis: 1800,
   descuento: 0,
@@ -171,6 +172,62 @@ describe('Vender', () => {
     });
     // El cajero no anula.
     expect(screen.queryByRole('button', { name: 'Anular venta' })).not.toBeInTheDocument();
+  });
+
+  it('cobra un pago combinado repartido entre efectivo y transferencia', async () => {
+    const usuario = userEvent.setup();
+    const combinada = {
+      ...VENTA,
+      metodoPago: 'MIXTO' as const,
+      pagos: [
+        { metodo: 'EFECTIVO' as const, monto: 10000 },
+        { metodo: 'TRANSFERENCIA' as const, monto: 5050 },
+      ],
+      recibido: 10000,
+      devuelta: 0,
+    };
+    const fetch = apiVentas('CAJERO', { 'POST /ventas': () => json(201, combinada) });
+    renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Arroz Libra/ }));
+    await usuario.click(screen.getByRole('button', { name: 'Cobrar RD$ 150.50' }));
+    await usuario.click(await screen.findByRole('radio', { name: /Combinado/ }));
+
+    const reparto = screen.getByRole('region', { name: 'Reparto del pago' });
+    const confirmar = screen.getByRole('button', { name: 'Confirmar venta RD$ 150.50' });
+    // RD$ 100 en efectivo con el teclado; el resto, por transferencia con un toque.
+    await usuario.click(within(reparto).getByRole('button', { name: '1' }));
+    await usuario.click(within(reparto).getByRole('button', { name: '0' }));
+    await usuario.click(within(reparto).getByRole('button', { name: '0' }));
+    expect(within(reparto).getByText('Faltan RD$ 50.50 por repartir')).toBeInTheDocument();
+    expect(confirmar).toBeDisabled();
+    await usuario.click(within(reparto).getByRole('button', { name: /^Transferencia/ }));
+    await usuario.click(
+      within(reparto).getByRole('button', { name: /Poner lo que falta en transferencia/ }),
+    );
+    expect(within(reparto).getByText('Cuadra: RD$ 150.50 repartidos')).toBeInTheDocument();
+    await usuario.click(confirmar);
+
+    await screen.findByRole('heading', { name: '¡Venta registrada!' });
+    expect(cuerpoEnviado(fetch, 'POST /ventas')).toEqual({
+      items: [
+        { productoId: 'prod-1', cantidad: 2 },
+        { productoId: 'prod-2', cantidad: 1 },
+      ],
+      metodoPago: 'MIXTO',
+      recibido: null,
+      pagos: [
+        { metodo: 'EFECTIVO', monto: 10000 },
+        { metodo: 'TRANSFERENCIA', monto: 5050 },
+      ],
+    });
+    // El ticket dice "Combinado" y cada parte.
+    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #0007' });
+    expect(ticket).toHaveTextContent('PagoCombinado');
+    expect(ticket).toHaveTextContent('TransferenciaRD$ 50.50');
   });
 
   it('aplica un descuento escribiendo el porcentaje', async () => {

@@ -2,6 +2,7 @@ import {
   type ClienteDatos,
   descuentoPorcentajeSchema,
   formatRD,
+  type MetodoDinero,
   type MetodoPago,
   porcentajeACentesimas,
   SIGNO_MENOS,
@@ -25,12 +26,15 @@ import { SelectorCliente } from '../clientes/SelectorCliente';
 import { useNegocio } from '../negocio/negocio-api';
 import { useCrearVenta } from '../ventas/ventas-api';
 import { itemsParaApi, totalesDe, useCarrito } from './carrito';
+import { PARTES } from './pago-combinado';
+import { RepartoPago } from './RepartoPago';
 
 const METODOS = [
   { valor: 'EFECTIVO', label: 'Efectivo' },
   { valor: 'TARJETA', label: 'Tarjeta' },
   { valor: 'TRANSFERENCIA', label: 'Transferencia' },
   { valor: 'FIADO', label: 'Fiado', detalle: 'Lo paga después' },
+  { valor: 'MIXTO', label: 'Combinado', detalle: 'Dos o tres métodos' },
 ] satisfies { valor: MetodoPago; label: string; detalle?: string }[];
 
 /** Billetes para tocar en vez de escribir (el total exacto va primero). */
@@ -48,6 +52,11 @@ export function CobroPage() {
   const [cliente, setCliente] = useState<ClienteDatos | null>(null);
   const [conDescuento, setConDescuento] = useState(false);
   const [descuentoTexto, setDescuentoTexto] = useState('');
+  const [partes, setPartes] = useState<Record<MetodoDinero, number>>({
+    EFECTIVO: 0,
+    TARJETA: 0,
+    TRANSFERENCIA: 0,
+  });
 
   const { register, control } = useForm<{ metodo: MetodoPago }>({
     defaultValues: { metodo: 'EFECTIVO' },
@@ -77,13 +86,19 @@ export function CobroPage() {
   const devuelta = efectivo && !falta ? entregado - total : 0;
   const fiado = metodo === 'FIADO';
   const faltaCliente = fiado && !cliente;
+  const mixto = metodo === 'MIXTO';
+  const pagos = PARTES.filter((m) => partes[m] > 0).map((m) => ({ metodo: m, monto: partes[m] }));
+  const repartido = pagos.reduce((s, p) => s + p.monto, 0);
+  const mixtoIncompleto = mixto && (pagos.length < 2 || repartido !== total);
 
   const confirmar = () => {
     crear.mutate(
       {
         items: itemsParaApi(lineas),
         metodoPago: metodo,
+        // En el combinado la parte en efectivo se toma exacta (sin devuelta).
         recibido: efectivo ? entregado : null,
+        ...(mixto ? { pagos } : {}),
         ...(fiado && cliente ? { clienteId: cliente.id } : {}),
         ...(porcentaje > 0 ? { descuentoPorcentaje: porcentaje } : {}),
       },
@@ -170,6 +185,8 @@ export function CobroPage() {
 
       {fiado && <SelectorCliente cliente={cliente} onCambiar={setCliente} />}
 
+      {mixto && <RepartoPago total={total} partes={partes} onCambiar={setPartes} />}
+
       {efectivo && (
         <div className="flex flex-col gap-3">
           <div
@@ -214,7 +231,12 @@ export function CobroPage() {
           variant="cobrar"
           block
           disabled={
-            falta || faltaCliente || cajaCerrada || errorDescuento !== undefined || crear.isPending
+            falta ||
+            faltaCliente ||
+            mixtoIncompleto ||
+            cajaCerrada ||
+            errorDescuento !== undefined ||
+            crear.isPending
           }
           onClick={confirmar}
         >

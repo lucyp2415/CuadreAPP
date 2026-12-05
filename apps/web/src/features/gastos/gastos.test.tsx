@@ -29,6 +29,7 @@ const VENTAS: ListaVentas = {
       numero: 1,
       creadaEn: '2026-12-05T15:00:00.000Z',
       metodoPago: 'EFECTIVO',
+      pagos: [{ metodo: 'EFECTIVO', monto: 50000 }],
       subtotal: 50000,
       itbis: 0,
       descuento: 0,
