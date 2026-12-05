@@ -143,10 +143,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Imprimir el ticket: solo se ve el bloque .imprimible (pantalla Venta completada). */
+/* Imprimir el ticket o el recibo de cierre: solo se ve el bloque .imprimible.
+   `:where()` deja la regla que oculta con especificidad 0, para que `.imprimible *` le gane
+   (con `body:has(.imprimible) *` el recibo también quedaba oculto y el PDF salía en blanco). */
 @media print {
-  body:has(.imprimible) * {
+  :where(body:has(.imprimible)) * {
     visibility: hidden;
+  }
+  :where(body:has(.imprimible)) {
+    background: none;
   }
   .imprimible,
   .imprimible * {
