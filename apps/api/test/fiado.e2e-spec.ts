@@ -123,7 +123,7 @@ describe('Clientes y fiado (e2e)', () => {
       expect(editado.body).toMatchObject({ nombre: 'Juan Buscable', telefono: null, nota: null });
     });
 
-    it('el cajero crea clientes pero no los edita ni los borra', async () => {
+    it('el cajero crea clientes pero no los edita ni los desactiva', async () => {
       const cliente = await crearCliente(cajero, { nombre: 'Del Cajero' });
       await http()
         .patch(`/api/clientes/${cliente.id}`)
@@ -136,23 +136,68 @@ describe('Clientes y fiado (e2e)', () => {
         .expect(403);
     });
 
-    it('solo se borra un cliente sin movimientos', async () => {
-      const limpio = await crearCliente(dueno, { nombre: 'Sin movimientos' });
+    it('desactivar no borra: conserva el saldo, no se le fía y se puede activar de nuevo', async () => {
+      const cliente = await crearCliente(dueno, { nombre: 'Marta Inactiva' });
+      await fiar(dueno, cliente.id, 5000);
       await http()
-        .delete(`/api/clientes/${limpio.id}`)
+        .delete(`/api/clientes/${cliente.id}`)
         .set('Authorization', como(dueno))
         .expect(204);
 
-      const conFiado = await crearCliente(dueno, { nombre: 'Con fiado' });
-      await fiar(dueno, conFiado.id, 5000);
+      const leido = (
+        await http()
+          .get(`/api/clientes/${cliente.id}`)
+          .set('Authorization', como(dueno))
+          .expect(200)
+      ).body as ClienteDatos;
+      expect(leido).toMatchObject({ activo: false, saldo: 5000 });
+
+      // No aparece en la lista normal, sí en la de inactivos (solo el dueño) y entre los deudores.
+      const activos = (
+        await http().get('/api/clientes?buscar=Marta').set('Authorization', como(dueno)).expect(200)
+      ).body as ClienteDatos[];
+      expect(activos).toEqual([]);
+      const inactivos = (
+        await http()
+          .get('/api/clientes?inactivos=true&buscar=Marta')
+          .set('Authorization', como(dueno))
+          .expect(200)
+      ).body as ClienteDatos[];
+      expect(inactivos.map((c) => c.id)).toEqual([cliente.id]);
+      await http()
+        .get('/api/clientes?inactivos=true')
+        .set('Authorization', como(cajero))
+        .expect(403);
+      const deudores = (
+        await http().get('/api/fiado/deudores').set('Authorization', como(dueno)).expect(200)
+      ).body as ListaDeudores;
+      expect(deudores.deudores.some((d) => d.id === cliente.id)).toBe(true);
+
+      // No se le fía, pero sí puede abonar.
       const res = await http()
-        .delete(`/api/clientes/${conFiado.id}`)
+        .post('/api/ventas')
         .set('Authorization', como(dueno))
+        .send({ items: [{ precioUnit: 1000 }], metodoPago: 'FIADO', clienteId: cliente.id })
         .expect(409);
-      expect(res.body).toMatchObject({ code: 'CLIENTE_CON_MOVIMIENTOS' });
+      expect(res.body).toMatchObject({ code: 'CLIENTE_INACTIVO' });
+      await abonar(dueno, cliente.id, 1000).expect(201);
+
+      await http()
+        .patch(`/api/clientes/${cliente.id}`)
+        .set('Authorization', como(dueno))
+        .send({ activo: true })
+        .expect(200);
+      await fiar(dueno, cliente.id, 2000);
     });
 
-    it('rechaza teléfonos que no son de RD', async () => {
+    it('acepta teléfonos extranjeros con el código del país', async () => {
+      const cliente = await crearCliente(dueno, {
+        nombre: 'Turista',
+        telefono: '+34 612 34 56 78',
+      });
+      expect(cliente.telefono).toBe('+34612345678');
+    });
+    it('rechaza teléfonos incompletos', async () => {
       const res = await http()
         .post('/api/clientes')
         .set('Authorization', como(dueno))

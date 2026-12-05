@@ -6,6 +6,7 @@ import type {
   ProductoDatos,
   VentaDatos,
 } from '@cuadre/shared';
+import { MENSAJE_TELEFONO } from '@cuadre/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -25,6 +26,7 @@ const ROSA: ClienteDatos = {
   nombre: 'Rosa Peña',
   telefono: '8095550123',
   nota: null,
+  activo: true,
   saldo: 60000,
 };
 const JUAN: ClienteDatos = {
@@ -32,6 +34,7 @@ const JUAN: ClienteDatos = {
   nombre: 'Juan Pérez',
   telefono: null,
   nota: null,
+  activo: true,
   saldo: 0,
 };
 
@@ -159,6 +162,35 @@ describe('Clientes y fiado', () => {
     });
   });
 
+  it('el dueño desactiva un cliente (no lo borra) y lo activa de nuevo', async () => {
+    const usuario = userEvent.setup();
+    let activo = true;
+    const fetch = api('DUENO', {
+      'GET /clientes/cli-1/estado-cuenta': () =>
+        json(200, { ...ESTADO, cliente: { ...ROSA, activo } }),
+      'DELETE /clientes/cli-1': () => {
+        activo = false;
+        return new Response(null, { status: 204 });
+      },
+      'PATCH /clientes/cli-1': () => {
+        activo = true;
+        return json(200, { ...ROSA, activo });
+      },
+    });
+    renderApp('/clientes/cli-1');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Desactivar cliente' }));
+    const dialogo = screen.getByRole('alertdialog', { name: '¿Desactivar a Rosa Peña?' });
+    expect(dialogo).toHaveTextContent('todavía debe RD$ 600.00');
+    await usuario.click(within(dialogo).getByRole('button', { name: 'Desactivar cliente' }));
+
+    expect(await screen.findByText('Desactivamos a Rosa Peña.')).toBeInTheDocument();
+    expect(await screen.findByText('No aparece para fiarle.')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Activar de nuevo' }));
+    expect(await screen.findByText('Activamos a Rosa Peña de nuevo.')).toBeInTheDocument();
+    expect(cuerpoEnviado(fetch, 'PATCH /clientes/cli-1')).toEqual({ activo: true });
+  });
+
   it('no deja abonar más de lo que debe', async () => {
     const usuario = userEvent.setup();
     api();
@@ -266,6 +298,7 @@ describe('Clientes y fiado', () => {
           nombre: 'Ana Nueva',
           telefono: '8295551234',
           nota: null,
+          activo: true,
           saldo: 0,
         }),
     });
@@ -279,11 +312,7 @@ describe('Clientes y fiado', () => {
 
     await usuario.type(within(hoja).getByLabelText(/Teléfono/), '555');
     await usuario.click(within(hoja).getByRole('button', { name: 'Agregar cliente' }));
-    expect(
-      await within(hoja).findByText(
-        'Escribe un teléfono de 10 dígitos que empiece con 809, 829 u 849.',
-      ),
-    ).toBeInTheDocument();
+    expect(await within(hoja).findByText(MENSAJE_TELEFONO)).toBeInTheDocument();
 
     await usuario.clear(within(hoja).getByLabelText(/Teléfono/));
     await usuario.type(within(hoja).getByLabelText(/Teléfono/), '829-555-1234');

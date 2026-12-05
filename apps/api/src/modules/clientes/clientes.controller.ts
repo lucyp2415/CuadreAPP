@@ -28,7 +28,9 @@ import {
   type ListarClientes,
   listarClientesSchema,
 } from '@cuadre/shared';
-import { NegocioActual, Roles } from '../../common/decorators/auth.decorators';
+import type { UsuarioToken } from '../../common/auth/usuario-token';
+import { NegocioActual, Roles, UsuarioActual } from '../../common/decorators/auth.decorators';
+import { AppException } from '../../common/errors/app.exception';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { ApiZodBody, ApiZodQuery } from '../../common/swagger/zod-openapi';
 import { ClienteDto, EstadoCuentaDto } from './clientes.dto';
@@ -47,10 +49,17 @@ export class ClientesController {
   @ApiZodQuery(listarClientesSchema)
   @ApiOkResponse({ type: [ClienteDto] })
   listar(
-    @NegocioActual() negocioId: string,
+    @UsuarioActual() actual: UsuarioToken,
     @Query(new ZodValidationPipe(listarClientesSchema)) query: ListarClientes,
   ): Promise<ClienteDatos[]> {
-    return this.clientes.listar(negocioId, query);
+    if (query.inactivos && actual.rol !== 'DUENO') {
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'SIN_PERMISO',
+        'Solo el dueño del negocio puede hacer esto.',
+      );
+    }
+    return this.clientes.listar(actual.negocioId, query);
   }
 
   @Get(':id')
@@ -95,11 +104,12 @@ export class ClientesController {
   @Roles('DUENO')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({
-    summary: 'Borrar un cliente sin movimientos (solo el dueño)',
-    description: 'Si tiene ventas o abonos responde 409 CLIENTE_CON_MOVIMIENTOS.',
+    summary: 'Desactivar un cliente (solo el dueño)',
+    description:
+      'No se borra: conserva su historial y su saldo. Se activa de nuevo con PATCH { activo: true }.',
   })
   @ApiNoContentResponse()
-  eliminar(@NegocioActual() negocioId: string, @Param('id') id: string): Promise<void> {
-    return this.clientes.eliminar(negocioId, id);
+  desactivar(@NegocioActual() negocioId: string, @Param('id') id: string): Promise<void> {
+    return this.clientes.desactivar(negocioId, id);
   }
 }

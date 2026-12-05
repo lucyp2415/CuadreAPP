@@ -4,6 +4,7 @@ import {
   crearClienteSchema,
   enlaceWhatsAppA,
   formatTelefono,
+  MENSAJE_TELEFONO,
   mensajeRecordatorio,
 } from './clientes';
 import { crearGastoSchema } from './gastos';
@@ -22,10 +23,22 @@ describe('crearClienteSchema', () => {
     expect(crearClienteSchema.parse({ nombre: 'Rosa', telefono: '' }).telefono).toBeNull();
   });
 
-  it('rechaza teléfonos que no son de RD', () => {
+  it('acepta extranjeros con + o 00 y el código del país', () => {
+    for (const [tel, guardado] of [
+      ['+34 612 34 56 78', '+34612345678'],
+      ['0034612345678', '+34612345678'],
+      ['+1 (305) 555-0123', '+13055550123'],
+    ]) {
+      expect(crearClienteSchema.parse({ nombre: 'Rosa', telefono: tel }).telefono).toBe(guardado);
+    }
+    expect(enlaceWhatsAppA('+34612345678', 'Hola')).toBe('https://wa.me/34612345678?text=Hola');
+    expect(formatTelefono('+34612345678')).toBe('+34612345678');
+  });
+
+  it('rechaza teléfonos incompletos o extranjeros sin código de país', () => {
     expect(
       primerMensaje(crearClienteSchema.safeParse({ nombre: 'Rosa', telefono: '555-0123' })),
-    ).toBe('Escribe un teléfono de 10 dígitos que empiece con 809, 829 u 849.');
+    ).toBe(MENSAJE_TELEFONO);
     expect(crearClienteSchema.safeParse({ nombre: 'Rosa', telefono: '7865550123' }).success).toBe(
       false,
     );

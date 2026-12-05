@@ -12,19 +12,20 @@ import { api } from '../../lib/api';
 
 const CLAVES = {
   clientes: ['clientes'] as const,
-  lista: (buscar: string) => ['clientes', 'lista', buscar] as const,
+  lista: (buscar: string, inactivos: boolean) => ['clientes', 'lista', buscar, inactivos] as const,
   deudores: ['clientes', 'deudores'] as const,
   estado: (id: string) => ['clientes', 'estado', id] as const,
 };
 
-/** Todos los clientes (por nombre) o los que coinciden con `buscar`. */
-export function useClientes(buscar = '', habilitado = true) {
+/** Clientes activos (por nombre) que coinciden con `buscar`; con `inactivos`, los desactivados. */
+export function useClientes(buscar = '', habilitado = true, inactivos = false) {
   return useQuery({
-    queryKey: CLAVES.lista(buscar),
+    queryKey: CLAVES.lista(buscar, inactivos),
     enabled: habilitado,
     queryFn: ({ signal }) => {
       const params = new URLSearchParams();
       if (buscar) params.set('buscar', buscar);
+      if (inactivos) params.set('inactivos', 'true');
       const query = params.toString();
       return api<ClienteDatos[]>(`/clientes${query ? `?${query}` : ''}`, { signal });
     },
@@ -70,14 +71,12 @@ export function useActualizarCliente(id: string) {
   });
 }
 
-export function useEliminarCliente(id: string) {
-  const queryClient = useQueryClient();
+/** `DELETE` desactiva: el cliente conserva su historial y su saldo. */
+export function useDesactivarCliente(id: string) {
+  const refrescar = useRefrescarClientes();
   return useMutation({
     mutationFn: () => api<undefined>(`/clientes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      queryClient.removeQueries({ queryKey: CLAVES.estado(id) });
-      void queryClient.invalidateQueries({ queryKey: CLAVES.clientes });
-    },
+    onSuccess: refrescar,
   });
 }
 

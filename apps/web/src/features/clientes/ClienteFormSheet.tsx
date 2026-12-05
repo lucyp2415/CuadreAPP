@@ -88,7 +88,7 @@ export function ClienteFormSheet({ open, onClose, cliente, nombreInicial, onGuar
           inputMode="tel"
           autoComplete="off"
           placeholder="809-555-0123"
-          hint="Para enviarle recordatorios por WhatsApp."
+          hint="Para recordatorios por WhatsApp. Si es extranjero, escribe + y el código del país."
           error={errors.telefono?.message}
           {...register('telefono')}
         />

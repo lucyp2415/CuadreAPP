@@ -112,6 +112,8 @@ model Cliente {
   nombre    String
   telefono  String?
   nota      String?
+  /// Los clientes no se borran: se desactivan (su historial de fiado se conserva).
+  activo    Boolean @default(true)
 
   negocio Negocio @relation(fields: [negocioId], references: [id])
   ventas  Venta[]
@@ -131,6 +133,8 @@ model Venta {
   subtotal        Int
   itbis           Int
   descuento       Int         @default(0)
+  /// Porcentaje de descuento en centésimas (1050 = 10.50 %). El monto está en `descuento`.
+  descuentoPct    Int         @default(0)
   total           Int
   recibido        Int? // efectivo entregado
   devuelta        Int?

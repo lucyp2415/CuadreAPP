@@ -8,10 +8,10 @@ import {
   numeroVenta,
   SIGNO_MENOS,
 } from '@cuadre/shared';
-import { HandCoins, MessageCircle, Pencil, Trash2 } from 'lucide-react';
+import { HandCoins, MessageCircle, Pencil, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import {
   Amount,
   Aviso,
@@ -29,7 +29,12 @@ import { OPCIONES_METODO_DINERO } from '../../lib/metodos';
 import { useSesion } from '../auth/sesion';
 import { useNegocio } from '../negocio/negocio-api';
 import { nombreMetodo } from '../ventas/ticket';
-import { useAbonar, useEliminarCliente, useEstadoCuenta } from './clientes-api';
+import {
+  useAbonar,
+  useActualizarCliente,
+  useDesactivarCliente,
+  useEstadoCuenta,
+} from './clientes-api';
 import { ClienteFormSheet } from './ClienteFormSheet';
 
 function AbonoSheet({
@@ -168,14 +173,14 @@ function FilaMovimiento({ m }: { m: MovimientoCuenta }) {
 /** Estado de cuenta del cliente: saldo, abono, recordatorio por WhatsApp y movimientos. */
 export function ClientePage() {
   const { id = '' } = useParams();
-  const navigate = useNavigate();
   const esDueno = useSesion((s) => s.usuario?.rol === 'DUENO');
   const negocio = useNegocio().data;
   const estado = useEstadoCuenta(id);
-  const eliminar = useEliminarCliente(id);
+  const desactivar = useDesactivarCliente(id);
+  const activar = useActualizarCliente(id);
   const [abonando, setAbonando] = useState(false);
   const [editando, setEditando] = useState(false);
-  const [borrando, setBorrando] = useState(false);
+  const [desactivando, setDesactivando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
   if (estado.isError) {
@@ -226,6 +231,34 @@ export function ClientePage() {
       />
 
       <div aria-live="polite">{aviso && <Aviso tipo="exito">{aviso}</Aviso>}</div>
+
+      {!cliente.activo && (
+        <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface-sunken p-4">
+          <p className="flex items-center gap-2 text-cuerpo font-semibold">
+            <Badge variant="neutral">Desactivado</Badge>
+            No aparece para fiarle.
+          </p>
+          {esDueno && (
+            <Button
+              variant="secondary"
+              disabled={activar.isPending}
+              onClick={() => {
+                activar.mutate(
+                  { activo: true },
+                  {
+                    onSuccess: () => {
+                      setAviso(`Activamos a ${cliente.nombre} de nuevo.`);
+                    },
+                  },
+                );
+              }}
+            >
+              Activar de nuevo
+            </Button>
+          )}
+          {activar.isError && <Aviso tipo="error">{activar.error.message}</Aviso>}
+        </div>
+      )}
 
       <section
         aria-label="Saldo"
@@ -301,15 +334,15 @@ export function ClientePage() {
         )}
       </section>
 
-      {esDueno && movimientos.length === 0 && (
+      {esDueno && cliente.activo && (
         <Button
           variant="danger"
           onClick={() => {
-            setBorrando(true);
+            setDesactivando(true);
           }}
         >
-          <Trash2 size={20} strokeWidth={1.75} aria-hidden />
-          Borrar cliente
+          <UserX size={20} strokeWidth={1.75} aria-hidden />
+          Desactivar cliente
         </Button>
       )}
 
@@ -336,26 +369,29 @@ export function ClientePage() {
             }}
           />
           <Dialogo
-            open={borrando}
-            titulo={`¿Borrar a ${cliente.nombre}?`}
-            confirmar="Borrar cliente"
+            open={desactivando}
+            titulo={`¿Desactivar a ${cliente.nombre}?`}
+            confirmar="Desactivar cliente"
             peligro
-            ocupado={eliminar.isPending}
+            ocupado={desactivar.isPending}
             onCerrar={() => {
-              setBorrando(false);
-              eliminar.reset();
+              setDesactivando(false);
+              desactivar.reset();
             }}
             onConfirmar={() => {
-              eliminar.mutate(undefined, {
+              desactivar.mutate(undefined, {
                 onSuccess: () => {
-                  void navigate('/clientes?ver=todos', { replace: true });
+                  setDesactivando(false);
+                  setAviso(`Desactivamos a ${cliente.nombre}.`);
                 },
               });
             }}
           >
-            {eliminar.isError
-              ? eliminar.error.message
-              : 'No tiene fiados ni abonos, así que no se pierde nada.'}
+            {desactivar.isError
+              ? desactivar.error.message
+              : saldo > 0
+                ? `No se borra: conserva su historial y todavía debe ${formatRD(saldo)}. No podrás fiarle hasta activarlo de nuevo.`
+                : 'No se borra: conserva su historial. No podrás fiarle hasta activarlo de nuevo.'}
           </Dialogo>
         </>
       )}

@@ -15,7 +15,13 @@ import { PrismaService } from '../../prisma/prisma.service';
 /** Cliente de Prisma o de una transacción interactiva. */
 type Db = Pick<PrismaService, 'venta' | 'abono'> | Prisma.TransactionClient;
 
-const CLIENTE_SELECT = { id: true, nombre: true, telefono: true, nota: true } as const;
+const CLIENTE_SELECT = {
+  id: true,
+  nombre: true,
+  telefono: true,
+  nota: true,
+  activo: true,
+} as const;
 
 export const clienteNoEncontrado = () =>
   new AppException(HttpStatus.NOT_FOUND, 'CLIENTE_NO_ENCONTRADO', 'No encontramos ese cliente.');
@@ -63,9 +69,17 @@ interface Evento {
 export class ClientesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Clientes por nombre con su saldo. `deudores` deja solo los que deben (mayor saldo primero). */
-  async listar(negocioId: string, { buscar, deudores }: ListarClientes): Promise<ClienteDatos[]> {
+  /**
+   * Clientes por nombre con su saldo: los activos o, con `inactivos`, solo los desactivados.
+   * `deudores` deja solo los que deben (mayor saldo primero), activos o no: la deuda sigue.
+   */
+  async listar(
+    negocioId: string,
+    { buscar, deudores, inactivos }: ListarClientes,
+  ): Promise<ClienteDatos[]> {
     const where: Prisma.ClienteWhereInput = { negocioId };
+    if (inactivos) where.activo = false;
+    else if (!deudores) where.activo = true;
     if (buscar) {
       const digitos = buscar.replace(/\D/g, '');
       where.OR = [
@@ -114,23 +128,13 @@ export class ClientesService {
     return this.obtener(negocioId, id);
   }
 
-  /** Solo se borra un cliente sin ventas ni abonos: su historial de fiado no se pierde. */
-  async eliminar(negocioId: string, id: string): Promise<void> {
-    await this.prisma.$transaction(async (tx) => {
-      const cliente = await tx.cliente.findFirst({
-        where: { id, negocioId },
-        select: { _count: { select: { ventas: true, abonos: true } } },
-      });
-      if (!cliente) throw clienteNoEncontrado();
-      if (cliente._count.ventas + cliente._count.abonos > 0) {
-        throw new AppException(
-          HttpStatus.CONFLICT,
-          'CLIENTE_CON_MOVIMIENTOS',
-          'Este cliente tiene ventas o abonos: no se puede borrar.',
-        );
-      }
-      await tx.cliente.deleteMany({ where: { id, negocioId } });
+  /** Los clientes no se borran: se desactivan y conservan su historial y su saldo. */
+  async desactivar(negocioId: string, id: string): Promise<void> {
+    const { count } = await this.prisma.cliente.updateMany({
+      where: { id, negocioId },
+      data: { activo: false },
     });
+    if (count === 0) throw clienteNoEncontrado();
   }
 
   /** Fiados y abonos del cliente en orden, con el saldo después de cada uno. */

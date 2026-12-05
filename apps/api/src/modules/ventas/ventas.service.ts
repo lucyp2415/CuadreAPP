@@ -329,12 +329,22 @@ export class VentasService {
     clienteId: string | null | undefined,
   ): Promise<string | null> {
     if (!clienteId) return null;
-    const existe = await tx.cliente.count({ where: { id: clienteId, negocioId } });
-    if (existe === 0) {
+    const cliente = await tx.cliente.findFirst({
+      where: { id: clienteId, negocioId },
+      select: { nombre: true, activo: true },
+    });
+    if (!cliente) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         'CLIENTE_NO_ENCONTRADO',
         'Ese cliente no existe en tu negocio.',
+      );
+    }
+    if (!cliente.activo) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'CLIENTE_INACTIVO',
+        ` está desactivado. Actívalo para fiarle.`,
       );
     }
     return clienteId;

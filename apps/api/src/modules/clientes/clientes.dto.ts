@@ -14,6 +14,7 @@ export class ClienteDto implements ClienteDatos {
   @ApiProperty({ example: 'Rosa Peña' }) nombre: string;
   @ApiProperty({ type: String, nullable: true, example: '8095550123' }) telefono: string | null;
   @ApiProperty({ type: String, nullable: true }) nota: string | null;
+  @ApiProperty({ description: 'false = desactivado (no se le puede fiar)' }) activo: boolean;
   @ApiProperty({
     description: 'Fiados − abonos en centavos (derivado). Negativo = saldo a favor.',
     example: 25000,

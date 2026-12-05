@@ -27,7 +27,7 @@ function crear({ permitirSinStock = true, incluyeItbis = true } = {}) {
       ),
     },
     sesionCaja: { findFirst: jest.fn().mockResolvedValue({ id: 'caja-1' }) },
-    cliente: { count: jest.fn().mockResolvedValue(1) },
+    cliente: { findFirst: jest.fn().mockResolvedValue({ nombre: 'Rosa', activo: true }) },
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
@@ -103,7 +103,7 @@ describe('VentasService.crear', () => {
 
   it('fiado con un cliente que no es del negocio responde 404', async () => {
     const { service, tx } = crear();
-    tx.cliente.count.mockResolvedValue(0);
+    tx.cliente.findFirst.mockResolvedValue(null);
     expect(
       await codigoDe(
         service.crear(CAJERO, {

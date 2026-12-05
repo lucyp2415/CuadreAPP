@@ -3,31 +3,49 @@ import { type EstadoVenta, MetodoPago } from '../enums';
 import { textoOpcional, textoRequerido } from './comunes';
 import { centavosSchema } from './productos';
 
+const RD = /^8[024]9\d{7}$/;
+const INTERNACIONAL = /^\+[1-9]\d{7,14}$/;
+export const MENSAJE_TELEFONO =
+  'Escribe un teléfono de RD (809, 829 u 849) o uno extranjero con + y el código del país.';
+
 /**
- * Teléfono dominicano: se guardan solo los 10 dígitos (809/829/849 + 7).
- * Acepta guiones, espacios, paréntesis y el prefijo +1 o 1.
+ * Teléfono: los de RD se guardan con sus 10 dígitos (`8095550123`); los extranjeros, con `+`
+ * y el código del país (`+34612345678`, formato E.164). Acepta guiones, espacios, paréntesis,
+ * puntos y el prefijo `00` en lugar de `+`.
  */
+export function normalizarTelefono(valor: string): string | null {
+  const limpio = valor.replace(/[\s\-().]/g, '').replace(/^00/, '+');
+  if (limpio === '') return '';
+  const sinUno = limpio.replace(/^\+?1(?=\d{10}$)/, '');
+  if (RD.test(sinUno)) return sinUno;
+  if (INTERNACIONAL.test(limpio)) return limpio;
+  return null;
+}
+
 export const telefonoSchema = z
   .string()
   .trim()
-  .transform((valor) => valor.replace(/[\s\-().]/g, '').replace(/^\+?1(?=\d{10}$)/, ''))
-  .refine((valor) => valor === '' || /^8[024]9\d{7}$/.test(valor), {
-    error: 'Escribe un teléfono de 10 dígitos que empiece con 809, 829 u 849.',
+  .transform((valor, ctx) => {
+    const normal = normalizarTelefono(valor);
+    if (normal === null) {
+      ctx.addIssue({ code: 'custom', message: MENSAJE_TELEFONO });
+      return z.NEVER;
+    }
+    return normal === '' ? null : normal;
   })
-  .transform((valor) => (valor === '' ? null : valor))
   .nullable()
   .optional();
 
-/** `8095550123` → `809-555-0123`. */
+/** `8095550123` → `809-555-0123`; los extranjeros se muestran tal cual (`+34612345678`). */
 export function formatTelefono(telefono: string): string {
   return telefono.replace(/^(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3');
 }
 
-/** Enlace de WhatsApp a un teléfono dominicano con un mensaje prellenado. */
+/** Enlace de WhatsApp con un mensaje prellenado (RD lleva el código de país 1). */
 export function enlaceWhatsAppA(telefono: string, mensaje: string): string {
-  return `https://wa.me/1${telefono}?text=${encodeURIComponent(mensaje)}`;
+  const numero = telefono.startsWith('+') ? telefono.slice(1) : `1${telefono}`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 }
-
 export const crearClienteSchema = z.strictObject(
   {
     nombre: textoRequerido('Escribe el nombre del cliente.', 80),
@@ -44,17 +62,23 @@ export const actualizarClienteSchema = z.strictObject(
     nombre: textoRequerido('Escribe el nombre del cliente.', 80).optional(),
     telefono: telefonoSchema,
     nota: textoOpcional(200),
+    /** `false` desactiva al cliente (no se borra); `true` lo activa de nuevo. */
+    activo: z.boolean().optional(),
   },
   { error: 'Hay un campo que no se puede usar aquí.' },
 );
 export type ActualizarClienteInput = z.input<typeof actualizarClienteSchema>;
 export type ActualizarCliente = z.output<typeof actualizarClienteSchema>;
 
-/** Query de `GET /clientes?buscar=&deudores=`. */
+/** Query de `GET /clientes?buscar=&deudores=&inactivos=`. `inactivos=true` lista solo los desactivados. */
 export const listarClientesSchema = z.object({
   buscar: z.string().trim().max(80).optional(),
   deudores: z
     .enum(['true', 'false'], { error: 'deudores es true o false.' })
+    .transform((valor) => valor === 'true')
+    .optional(),
+  inactivos: z
+    .enum(['true', 'false'], { error: 'inactivos es true o false.' })
     .transform((valor) => valor === 'true')
     .optional(),
 });
@@ -94,6 +118,8 @@ export interface ClienteDatos {
   nombre: string;
   telefono: string | null;
   nota: string | null;
+  /** Desactivado: no aparece para fiarle, pero conserva su historial y su saldo. */
+  activo: boolean;
   /** Fiados − abonos, en centavos (derivado). Negativo = saldo a favor del cliente. */
   saldo: number;
 }

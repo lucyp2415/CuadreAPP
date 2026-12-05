@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Amount, Aviso, Badge, Button, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useDebounced } from '../../lib/useDebounced';
+import { useSesion } from '../auth/sesion';
 import { useClientes, useDeudores } from './clientes-api';
 import { ClienteFormSheet } from './ClienteFormSheet';
 
@@ -44,7 +45,10 @@ function FilaCliente({ cliente }: { cliente: ClienteDatos }) {
             </span>
           )}
         </span>
-        <EtiquetaSaldo saldo={cliente.saldo} />
+        <span className="flex flex-col items-end gap-1">
+          <EtiquetaSaldo saldo={cliente.saldo} />
+          {!cliente.activo && <Badge variant="neutral">Desactivado</Badge>}
+        </span>
         <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
       </Link>
     </li>
@@ -55,17 +59,20 @@ function FilaCliente({ cliente }: { cliente: ClienteDatos }) {
 export function ClientesPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const esDueno = useSesion((s) => s.usuario?.rol === 'DUENO');
   const todos = params.get('ver') === 'todos';
+  const desactivados = esDueno && params.get('ver') === 'desactivados';
   const [texto, setTexto] = useState('');
   const buscar = useDebounced(texto.trim());
   const [nuevo, setNuevo] = useState(false);
 
   const deudores = useDeudores();
-  const clientes = useClientes(buscar, todos || buscar !== '');
-  const lista = todos || buscar ? clientes : null;
+  const conLista = todos || desactivados || buscar !== '';
+  const clientes = useClientes(buscar, conLista, desactivados);
+  const lista = conLista ? clientes : null;
 
-  const ver = (valor: 'deben' | 'todos') => {
-    setParams(valor === 'todos' ? { ver: 'todos' } : {}, { replace: true });
+  const ver = (valor: 'deben' | 'todos' | 'desactivados') => {
+    setParams(valor === 'deben' ? {} : { ver: valor }, { replace: true });
   };
 
   const filas: ClienteDatos[] | undefined = lista ? lista.data : deudores.data?.deudores;
@@ -124,10 +131,10 @@ export function ClientesPage() {
         />
       </div>
 
-      {!buscar && (
-        <div role="group" aria-label="Ver" className="flex gap-2">
+      {(!buscar || desactivados) && (
+        <div role="group" aria-label="Ver" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           <Chip
-            activo={!todos}
+            activo={!todos && !desactivados}
             onClick={() => {
               ver('deben');
             }}
@@ -142,6 +149,16 @@ export function ClientesPage() {
           >
             Todos
           </Chip>
+          {esDueno && (
+            <Chip
+              activo={desactivados}
+              onClick={() => {
+                ver('desactivados');
+              }}
+            >
+              Desactivados
+            </Chip>
+          )}
         </div>
       )}
 
@@ -155,12 +172,16 @@ export function ClientesPage() {
           titulo={
             buscar
               ? 'No hay clientes con ese nombre'
-              : todos
-                ? 'Aún no tienes clientes'
-                : 'Nadie te debe'
+              : desactivados
+                ? 'No hay clientes desactivados'
+                : todos
+                  ? 'Aún no tienes clientes'
+                  : 'Nadie te debe'
           }
         >
-          {!buscar && !todos ? 'Cuando vendas fiado, el cliente aparece aquí.' : undefined}
+          {!buscar && !todos && !desactivados
+            ? 'Cuando vendas fiado, el cliente aparece aquí.'
+            : undefined}
         </EmptyState>
       ) : (
         <ul aria-label="Clientes">
