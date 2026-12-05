@@ -24,7 +24,8 @@ export function sesionDe(rol: 'DUENO' | 'CAJERO' = 'DUENO'): SesionRespuesta {
   };
 }
 
-type Manejador = (init: RequestInit | undefined) => Response | Promise<Response>;
+/** Recibe el `init` del fetch y la URL completa (para leer la query). */
+type Manejador = (init: RequestInit | undefined, url: URL) => Response | Promise<Response>;
 
 export function json(status: number, cuerpo?: unknown): Response {
   return new Response(cuerpo === undefined ? null : JSON.stringify(cuerpo), {
@@ -39,17 +40,20 @@ export function json(status: number, cuerpo?: unknown): Response {
  */
 type Url = string | URL | Request;
 
-/** `'GET /negocio'` a partir de la URL completa (sin el prefijo /api). */
+function aUrl(url: Url): URL {
+  return new URL(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url);
+}
+
+/** `'GET /negocio'` a partir de la URL completa (sin el prefijo /api ni la query). */
 function claveDe(url: Url, init: RequestInit | undefined): string {
-  const texto = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-  return `${init?.method ?? 'GET'} ${new URL(texto).pathname.replace(/^\/api/, '')}`;
+  return `${init?.method ?? 'GET'} ${aUrl(url).pathname.replace(/^\/api/, '')}`;
 }
 
 export function apiFalsa(manejadores: Record<string, Manejador>) {
   const mock = vi.fn(async (url: Url, init?: RequestInit) => {
     const manejador = manejadores[claveDe(url, init)];
     return manejador
-      ? manejador(init)
+      ? manejador(init, aUrl(url))
       : json(404, { statusCode: 404, code: 'NO_ENCONTRADO', message: 'No existe' });
   });
   vi.stubGlobal('fetch', mock);

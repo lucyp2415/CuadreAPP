@@ -6,24 +6,16 @@ import {
   type NegocioDatos,
 } from '@cuadre/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { LogOut, Moon, Sun } from 'lucide-react';
-import { type ReactNode, useEffect, useState } from 'react';
+import { ChevronRight, LogOut, Moon, Sun, Users } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Aviso, Button, Input, Switch } from '../../components/ui';
+import { Link } from 'react-router';
+import { Aviso, Button, Input, Switch, Tarjeta } from '../../components/ui';
 import { cn } from '../../lib/cn';
 import { type Tema, useTema } from '../../lib/theme';
 import { salir } from '../auth/auth-api';
 import { useSesion } from '../auth/sesion';
 import { useActualizarNegocio, useNegocio } from '../negocio/negocio-api';
-
-function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface-raised p-4 shadow-card sm:p-6">
-      <h2 className="text-titulo-2">{titulo}</h2>
-      {children}
-    </section>
-  );
-}
 
 function valoresDe(negocio: NegocioDatos): ActualizarNegocioInput {
   return {
@@ -201,6 +193,20 @@ export function AjustesPage() {
       ) : negocio.isError ? (
         <Aviso tipo="error">{negocio.error.message}</Aviso>
       ) : null}
+
+      {usuario?.rol === 'DUENO' && (
+        <Link
+          to="/ajustes/usuarios"
+          className="flex min-h-16 items-center gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3 shadow-card hover:bg-surface-sunken"
+        >
+          <Users size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
+          <span className="flex flex-1 flex-col">
+            <span className="text-cuerpo font-semibold">Usuarios</span>
+            <span className="text-sm text-ink-muted">Agrega cajeros y cambia sus accesos</span>
+          </span>
+          <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
+        </Link>
+      )}
 
       <Tarjeta titulo="Apariencia">
         <SelectorTema />

@@ -33,6 +33,16 @@ export function RequiereSesion() {
   return <Outlet />;
 }
 
+/**
+ * Pantallas solo para el dueño (editar productos, usuarios). El cajero vuelve a `redirigirA`.
+ * Es comodidad de interfaz: la API igual responde 403 al cajero.
+ */
+export function SoloDueno({ redirigirA }: { redirigirA: string }) {
+  const rol = useSesion((s) => s.usuario?.rol);
+  if (rol !== 'DUENO') return <Navigate to={redirigirA} replace />;
+  return <Outlet />;
+}
+
 /** Bienvenida, registro y login: con sesión abierta no tienen sentido. */
 export function SoloSinSesion() {
   const estado = useSesion((s) => s.estado);

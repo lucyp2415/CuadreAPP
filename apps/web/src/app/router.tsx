@@ -2,12 +2,17 @@ import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AjustesPage } from '../features/ajustes/AjustesPage';
 import { BienvenidaPage } from '../features/auth/BienvenidaPage';
-import { RaizSesion, RequiereSesion, SoloSinSesion } from '../features/auth/guardias';
+import { RaizSesion, RequiereSesion, SoloDueno, SoloSinSesion } from '../features/auth/guardias';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegistroPage } from '../features/auth/RegistroPage';
 import { InicioPage } from '../features/inicio/InicioPage';
 import { ProximamentePage } from '../features/inicio/ProximamentePage';
+import { CategoriasPage } from '../features/inventario/CategoriasPage';
+import { InventarioPage } from '../features/inventario/InventarioPage';
+import { ProductoNuevoPage } from '../features/inventario/ProductoNuevoPage';
+import { ProductoPage } from '../features/inventario/ProductoPage';
 import { MasPage } from '../features/mas/MasPage';
+import { UsuariosPage } from '../features/usuarios/UsuariosPage';
 import { AppLayout } from './AppLayout';
 
 const DevUiPage = lazy(() => import('../features/dev-ui/DevUiPage'));
@@ -33,9 +38,21 @@ export const rutas: RouteObject[] = [
               { path: '/', element: <InicioPage /> },
               { path: '/vender', element: <ProximamentePage titulo="Vender" /> },
               { path: '/movimientos', element: <ProximamentePage titulo="Movimientos" /> },
-              { path: '/inventario', element: <ProximamentePage titulo="Inventario" /> },
+              { path: '/inventario', element: <InventarioPage /> },
+              {
+                element: <SoloDueno redirigirA="/inventario" />,
+                children: [
+                  { path: '/inventario/nuevo', element: <ProductoNuevoPage /> },
+                  { path: '/inventario/categorias', element: <CategoriasPage /> },
+                  { path: '/inventario/:id', element: <ProductoPage /> },
+                ],
+              },
               { path: '/mas', element: <MasPage /> },
               { path: '/ajustes', element: <AjustesPage /> },
+              {
+                element: <SoloDueno redirigirA="/ajustes" />,
+                children: [{ path: '/ajustes/usuarios', element: <UsuariosPage /> }],
+              },
             ],
           },
         ],
