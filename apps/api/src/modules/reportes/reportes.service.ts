@@ -26,12 +26,18 @@ export class ReportesService {
     const { inicio, fin } = rangoUtcDeDias(desde, hasta);
     const enRango = { gte: inicio, lt: fin };
 
-    const [porMetodo, anuladas, gastos] = await Promise.all([
-      this.prisma.venta.groupBy({
-        by: ['metodoPago'],
+    const [completadas, porMetodo, anuladas, gastos] = await Promise.all([
+      this.prisma.venta.aggregate({
         where: { negocioId, estado: 'COMPLETADA', creadaEn: enRango },
-        _count: { _all: true },
+        _count: true,
         _sum: { total: true, subtotal: true, descuento: true },
+      }),
+      // Por método desde el reparto de cada venta: una combinada suma su parte a cada método.
+      this.prisma.ventaPago.groupBy({
+        by: ['metodo'],
+        where: { negocioId, venta: { estado: 'COMPLETADA', creadaEn: enRango } },
+        _count: { _all: true },
+        _sum: { monto: true },
       }),
       this.prisma.venta.aggregate({
         where: { negocioId, estado: 'ANULADA', creadaEn: enRango },
@@ -45,21 +51,18 @@ export class ReportesService {
       }),
     ]);
 
-    const ventasTotal = porMetodo.reduce((s, v) => s + (v._sum.total ?? 0), 0);
+    const ventasTotal = completadas._sum.total ?? 0;
     const gastosTotal = gastos._sum.monto ?? 0;
-    const ventasSinItbis = porMetodo.reduce(
-      (s, v) => s + (v._sum.subtotal ?? 0) - (v._sum.descuento ?? 0),
-      0,
-    );
+    const ventasSinItbis = (completadas._sum.subtotal ?? 0) - (completadas._sum.descuento ?? 0);
 
     return {
       desde,
       hasta,
-      ventas: { cantidad: porMetodo.reduce((n, v) => n + v._count._all, 0), total: ventasTotal },
+      ventas: { cantidad: completadas._count, total: ventasTotal },
       gastos: { cantidad: gastos._count, total: gastosTotal },
       balance: ventasTotal - gastosTotal,
       ventasPorMetodo: porMetodo
-        .map((v) => ({ metodo: v.metodoPago, cantidad: v._count._all, total: v._sum.total ?? 0 }))
+        .map((v) => ({ metodo: v.metodo, cantidad: v._count._all, total: v._sum.monto ?? 0 }))
         .sort((a, b) => ORDEN_METODOS.indexOf(a.metodo) - ORDEN_METODOS.indexOf(b.metodo)),
       anuladas: { cantidad: anuladas._count, total: anuladas._sum.total ?? 0 },
       // El cajero no ve la ganancia (sección 3: roles).

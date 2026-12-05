@@ -8,6 +8,8 @@ export const MetodoPago = {
   TARJETA: 'TARJETA',
   TRANSFERENCIA: 'TRANSFERENCIA',
   FIADO: 'FIADO',
+  /** Pago combinado: dos o tres entre efectivo, tarjeta y transferencia (el reparto va en `pagos`). */
+  MIXTO: 'MIXTO',
 } as const;
 export type MetodoPago = (typeof MetodoPago)[keyof typeof MetodoPago];
 

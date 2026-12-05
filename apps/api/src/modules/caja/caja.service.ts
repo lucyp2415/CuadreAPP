@@ -58,11 +58,17 @@ async function calcularResumen(
   montoInicial: number,
 ): Promise<ResumenCaja> {
   const deLaCaja = { negocioId, sesionCajaId: cajaId };
-  const [ventas, abonos, gastos] = await Promise.all([
-    db.venta.groupBy({
-      by: ['metodoPago'],
-      where: { ...deLaCaja, estado: 'COMPLETADA' },
+  const [ventas, totales, abonos, gastos] = await Promise.all([
+    // Por método desde el reparto de cada venta: una combinada suma su parte a cada método.
+    db.ventaPago.groupBy({
+      by: ['metodo'],
+      where: { negocioId, venta: { sesionCajaId: cajaId, estado: 'COMPLETADA' } },
       _count: { _all: true },
+      _sum: { monto: true },
+    }),
+    db.venta.aggregate({
+      where: { ...deLaCaja, estado: 'COMPLETADA' },
+      _count: true,
       _sum: { total: true },
     }),
     db.abono.groupBy({
@@ -82,7 +88,7 @@ async function calcularResumen(
     filas.find((f) => f.metodoPago === 'EFECTIVO')?._sum.monto ?? 0;
   const movimientos = {
     montoInicial,
-    ventasEfectivo: ventas.find((v) => v.metodoPago === 'EFECTIVO')?._sum.total ?? 0,
+    ventasEfectivo: ventas.find((v) => v.metodo === 'EFECTIVO')?._sum.monto ?? 0,
     abonosEfectivo: efectivo(abonos),
     gastosEfectivo: efectivo(gastos),
   };
@@ -90,8 +96,11 @@ async function calcularResumen(
     ...movimientos,
     efectivoEsperado: efectivoEsperado(movimientos),
     ventas: ventas
-      .map((v) => ({ metodo: v.metodoPago, cantidad: v._count._all, total: v._sum.total ?? 0 }))
+      .map((v) => ({ metodo: v.metodo, cantidad: v._count._all, total: v._sum.monto ?? 0 }))
       .sort((a, b) => ORDEN_METODOS.indexOf(a.metodo) - ORDEN_METODOS.indexOf(b.metodo)),
+    cantidadVentas: totales._count,
+    totalVentas: totales._sum.total ?? 0,
+    totalGastos: gastos.reduce((n, g) => n + (g._sum.monto ?? 0), 0),
     cantidadAbonos: abonos.reduce((n, a) => n + a._count._all, 0),
     cantidadGastos: gastos.reduce((n, g) => n + g._count._all, 0),
   };
@@ -110,6 +119,23 @@ export class CajaService {
     if (!caja) return { caja: null };
     const resumen = await calcularResumen(this.prisma, negocioId, caja.id, caja.montoInicial);
     return { caja: { ...aDatos(caja), resumen } };
+  }
+
+  /** Una caja (abierta o cerrada) del negocio con su resumen: lo que sale en el recibo de cierre. */
+  async obtener(negocioId: string, id: string): Promise<CajaConResumen> {
+    const caja = await this.prisma.sesionCaja.findFirst({
+      where: { id, negocioId },
+      select: CAJA_SELECT,
+    });
+    if (!caja) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'CAJA_NO_ENCONTRADA',
+        'No encontramos esa caja.',
+      );
+    }
+    const resumen = await calcularResumen(this.prisma, negocioId, caja.id, caja.montoInicial);
+    return { ...aDatos(caja), resumen };
   }
 
   /** Una sola caja abierta por negocio: lo garantiza un índice único parcial en la BD. */

@@ -7,19 +7,21 @@ const CAJERO = { ...DUENO, usuarioId: 'usr-2', rol: 'CAJERO' as const };
 function crear() {
   const prisma = {
     venta: {
+      // Completadas (con su subtotal y descuento) y, aparte, las anuladas.
+      aggregate: jest.fn((args: { where: { estado: string } }) =>
+        Promise.resolve(
+          args.where.estado === 'COMPLETADA'
+            ? { _count: 3, _sum: { total: 62000, subtotal: 65000, descuento: 3000 } }
+            : { _count: 1, _sum: { total: 50000 } },
+        ),
+      ),
+    },
+    // Reparto por método: 2 ventas tocan efectivo y 1 tarjeta.
+    ventaPago: {
       groupBy: jest.fn().mockResolvedValue([
-        {
-          metodoPago: 'TARJETA',
-          _count: { _all: 1 },
-          _sum: { total: 27000, subtotal: 30000, descuento: 3000 },
-        },
-        {
-          metodoPago: 'EFECTIVO',
-          _count: { _all: 2 },
-          _sum: { total: 35000, subtotal: 35000, descuento: 0 },
-        },
+        { metodo: 'TARJETA', _count: { _all: 1 }, _sum: { monto: 27000 } },
+        { metodo: 'EFECTIVO', _count: { _all: 2 }, _sum: { monto: 35000 } },
       ]),
-      aggregate: jest.fn().mockResolvedValue({ _count: 1, _sum: { total: 50000 } }),
     },
     gasto: { aggregate: jest.fn().mockResolvedValue({ _count: 2, _sum: { monto: 10000 } }) },
     $queryRaw: jest.fn().mockResolvedValue([{ costo: 18000n, sinCosto: 2n }]),
@@ -47,7 +49,7 @@ describe('ReportesService.resumen', () => {
     // Efectivo primero, aunque la BD lo devuelva en otro orden.
     expect(r.ventasPorMetodo.map((v) => v.metodo)).toEqual(['EFECTIVO', 'TARJETA']);
     // Un día de RD: de 04:00 UTC a 04:00 UTC del día siguiente, solo del negocio.
-    expect(prisma.venta.groupBy).toHaveBeenCalledWith(
+    expect(prisma.venta.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
           negocioId: 'neg-1',
@@ -55,6 +57,20 @@ describe('ReportesService.resumen', () => {
           creadaEn: {
             gte: new Date('2026-12-05T04:00:00Z'),
             lt: new Date('2026-12-06T04:00:00Z'),
+          },
+        },
+      }),
+    );
+    expect(prisma.ventaPago.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          negocioId: 'neg-1',
+          venta: {
+            estado: 'COMPLETADA',
+            creadaEn: {
+              gte: new Date('2026-12-05T04:00:00Z'),
+              lt: new Date('2026-12-06T04:00:00Z'),
+            },
           },
         },
       }),

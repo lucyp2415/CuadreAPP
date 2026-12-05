@@ -21,6 +21,8 @@ enum MetodoPago {
   TARJETA
   TRANSFERENCIA
   FIADO
+  /// Pago combinado: el reparto está en VentaPago (dos o tres entre efectivo, tarjeta y transferencia).
+  MIXTO
 }
 
 enum EstadoVenta {
@@ -48,6 +50,7 @@ model Negocio {
   productos    Producto[]
   clientes     Cliente[]
   ventas       Venta[]
+  pagosVenta   VentaPago[]
   gastos       Gasto[]
   abonos       Abono[]
   sesionesCaja SesionCaja[]
@@ -147,6 +150,7 @@ model Venta {
   cliente    Cliente?    @relation(fields: [clienteId], references: [id])
   sesionCaja SesionCaja? @relation(fields: [sesionCajaId], references: [id])
   items      VentaItem[]
+  pagos      VentaPago[]
 
   @@unique([negocioId, numero])
   @@index([negocioId, creadaEn])
@@ -173,6 +177,22 @@ model VentaItem {
   @@index([productoId])
 }
 
+/// Cómo se pagó cada venta: una fila por método (una sola si no es combinado). La caja y los
+/// reportes por método suman aquí, así una venta combinada reparte su total entre métodos.
+model VentaPago {
+  id        String     @id @default(cuid())
+  negocioId String
+  ventaId   String
+  metodo    MetodoPago
+  monto     Int
+
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+  venta   Venta   @relation(fields: [ventaId], references: [id])
+
+  @@unique([ventaId, metodo])
+  @@index([negocioId, metodo])
+}
+
 model Gasto {
   id           String     @id @default(cuid())
   negocioId    String
@@ -193,13 +213,13 @@ model Gasto {
 }
 
 model Abono {
-  id           String     @id @default(cuid())
-  negocioId    String
-  clienteId    String
-  sesionCajaId String?
-  monto        Int
-  metodoPago   MetodoPago // nunca FIADO (se valida en la API)
-  creadoEn     DateTime   @default(now())
+  id              String     @id @default(cuid())
+  negocioId       String
+  clienteId       String
+  sesionCajaId    String?
+  monto           Int
+  metodoPago      MetodoPago // nunca FIADO (se valida en la API)
+  creadoEn        DateTime   @default(now())
   /// Anulado por el dueño: se conserva, pero ya no baja el saldo ni cuenta en la caja.
   anuladoEn       DateTime?
   motivoAnulacion String?

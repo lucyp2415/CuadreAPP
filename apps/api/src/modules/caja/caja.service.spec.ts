@@ -20,11 +20,15 @@ const FILA = {
 function crear() {
   const db = {
     $queryRaw: jest.fn().mockResolvedValue([{ id: 'caja-1', montoInicial: 100000 }]),
-    venta: {
+    // Reparto por método: incluye una venta combinada (parte en efectivo y parte con tarjeta).
+    ventaPago: {
       groupBy: jest.fn().mockResolvedValue([
-        { metodoPago: 'TARJETA', _count: { _all: 1 }, _sum: { total: 80000 } },
-        { metodoPago: 'EFECTIVO', _count: { _all: 3 }, _sum: { total: 250000 } },
+        { metodo: 'TARJETA', _count: { _all: 1 }, _sum: { monto: 80000 } },
+        { metodo: 'EFECTIVO', _count: { _all: 3 }, _sum: { monto: 250000 } },
       ]),
+    },
+    venta: {
+      aggregate: jest.fn().mockResolvedValue({ _count: 3, _sum: { total: 330000 } }),
     },
     abono: {
       groupBy: jest
@@ -75,12 +79,15 @@ describe('CajaService', () => {
       gastosEfectivo: 45000,
       efectivoEsperado: 335000,
       cantidadGastos: 3,
+      cantidadVentas: 3,
+      totalVentas: 330000,
+      totalGastos: 144999,
     });
     expect(caja.resumen.ventas.map((v) => v.metodo)).toEqual(['EFECTIVO', 'TARJETA']);
     // Solo cuenta lo de esta caja y del negocio, sin ventas anuladas.
-    expect(db.venta.groupBy).toHaveBeenCalledWith(
+    expect(db.ventaPago.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { negocioId: 'neg-1', sesionCajaId: 'caja-1', estado: 'COMPLETADA' },
+        where: { negocioId: 'neg-1', venta: { sesionCajaId: 'caja-1', estado: 'COMPLETADA' } },
       }),
     );
   });

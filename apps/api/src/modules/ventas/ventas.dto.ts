@@ -3,6 +3,7 @@ import {
   EstadoVenta,
   type ListaVentas,
   MetodoPago,
+  type PagoVenta,
   type VentaDatos,
   type VentaItemDatos,
   type VentaResumen,
@@ -29,6 +30,12 @@ class VentaItemDto implements VentaItemDatos {
   total: number;
 }
 
+class PagoVentaDto implements PagoVenta {
+  @ApiProperty({ enum: ['EFECTIVO', 'TARJETA', 'TRANSFERENCIA', 'FIADO'] })
+  metodo: PagoVenta['metodo'];
+  @ApiProperty({ description: 'Centavos', example: 60000 }) monto: number;
+}
+
 class VentaBaseDto implements Omit<VentaDatos, 'items'> {
   @ApiProperty() id: string;
   @ApiProperty({ description: 'Correlativo por negocio (#0001)', example: 1 }) numero: number;
@@ -41,6 +48,11 @@ class VentaBaseDto implements Omit<VentaDatos, 'items'> {
   @ApiProperty({ description: 'Porcentaje en centésimas (1050 = 10.50 %)', example: 0 })
   descuentoPct: number;
   @ApiProperty({ description: 'Centavos', example: 11800 }) total: number;
+  @ApiProperty({
+    type: [PagoVentaDto],
+    description: 'Reparto por método; una sola parte si no es combinado (MIXTO)',
+  })
+  pagos: PagoVentaDto[];
   @ApiProperty({ type: Number, nullable: true, description: 'Efectivo entregado (centavos)' })
   recibido: number | null;
   @ApiProperty({ type: Number, nullable: true, description: 'Centavos' }) devuelta: number | null;

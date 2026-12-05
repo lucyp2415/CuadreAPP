@@ -28,7 +28,12 @@ function crear({ permitirSinStock = true, incluyeItbis = true, cajaAbierta = tru
     venta: {
       aggregate: jest.fn().mockResolvedValue({ _max: { numero: 41 } }),
       create: jest.fn((args: { data: Record<string, unknown> }) =>
-        Promise.resolve({ ...args.data, creadaEn: new Date(), items: [] }),
+        Promise.resolve({
+          ...args.data,
+          pagos: (args.data.pagos as { create: unknown[] }).create,
+          creadaEn: new Date(),
+          items: [],
+        }),
       ),
     },
     cliente: { findFirst: jest.fn().mockResolvedValue({ nombre: 'Rosa', activo: true }) },
@@ -131,5 +136,92 @@ describe('VentasService.crear', () => {
         }),
       ),
     ).toBe('CLIENTE_NO_ENCONTRADO');
+  });
+
+  describe('pago combinado', () => {
+    // 2 refrescos de 59.00 con ITBIS incluido = 118.00.
+    const items = [{ productoId: 'p1', cantidad: 2 }];
+
+    it('guarda una parte por método y saca la devuelta solo del efectivo', async () => {
+      const { service, tx } = crear();
+      const venta = await service.crear(CAJERO, {
+        items,
+        metodoPago: 'MIXTO',
+        pagos: [
+          { metodo: 'EFECTIVO', monto: 5000 },
+          { metodo: 'TRANSFERENCIA', monto: 6800 },
+        ],
+        recibido: 10000,
+      });
+      const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
+      expect(data).toMatchObject({
+        metodoPago: 'MIXTO',
+        total: 11800,
+        recibido: 10000,
+        devuelta: 5000,
+        pagos: {
+          create: [
+            { metodo: 'EFECTIVO', monto: 5000, negocioId: 'neg-1' },
+            { metodo: 'TRANSFERENCIA', monto: 6800, negocioId: 'neg-1' },
+          ],
+        },
+      });
+      expect(venta.pagos).toHaveLength(2);
+    });
+
+    it('sin efectivo no hay recibido ni devuelta', async () => {
+      const { service, tx } = crear();
+      await service.crear(CAJERO, {
+        items,
+        metodoPago: 'MIXTO',
+        pagos: [
+          { metodo: 'TARJETA', monto: 8000 },
+          { metodo: 'TRANSFERENCIA', monto: 3800 },
+        ],
+      });
+      const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
+      expect(data).toMatchObject({ recibido: null, devuelta: null });
+    });
+
+    it('rechaza partes que no suman el total (que calcula el backend)', async () => {
+      const { service, tx } = crear();
+      const codigo = await codigoDe(
+        service.crear(CAJERO, {
+          items,
+          metodoPago: 'MIXTO',
+          pagos: [
+            { metodo: 'EFECTIVO', monto: 5000 },
+            { metodo: 'TARJETA', monto: 5000 },
+          ],
+        }),
+      );
+      expect(codigo).toBe('PAGOS_NO_CUADRAN');
+      expect(tx.venta.create).not.toHaveBeenCalled();
+    });
+
+    it('rechaza recibir menos efectivo que su parte', async () => {
+      const { service } = crear();
+      const codigo = await codigoDe(
+        service.crear(CAJERO, {
+          items,
+          metodoPago: 'MIXTO',
+          pagos: [
+            { metodo: 'EFECTIVO', monto: 5000 },
+            { metodo: 'TARJETA', monto: 6800 },
+          ],
+          recibido: 4000,
+        }),
+      );
+      expect(codigo).toBe('EFECTIVO_INSUFICIENTE');
+    });
+
+    it('un solo método guarda una parte con el total', async () => {
+      const { service, tx } = crear();
+      await service.crear(CAJERO, { items, metodoPago: 'TARJETA' });
+      const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
+      expect(data).toMatchObject({
+        pagos: { create: [{ metodo: 'TARJETA', monto: 11800, negocioId: 'neg-1' }] },
+      });
+    });
   });
 });

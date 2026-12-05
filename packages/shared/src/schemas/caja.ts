@@ -56,8 +56,16 @@ export interface VentasPorMetodo {
 /** Lo que pasó en la caja (sin ventas anuladas), calculado al momento. */
 export interface ResumenCaja extends MovimientosEfectivo {
   efectivoEsperado: number;
-  /** Ventas completadas por método (las que no son efectivo no entran en la caja). */
+  /**
+   * Ventas completadas por método (las que no son efectivo no entran en la caja). Una venta
+   * combinada aparece en cada uno de sus métodos con su parte.
+   */
   ventas: VentasPorMetodo[];
+  /** Ventas completadas de la caja (cada una una vez) y su total, de todos los métodos. */
+  cantidadVentas: number;
+  totalVentas: number;
+  /** Gastos de la caja de todos los métodos (los que no son en efectivo no salen de la caja). */
+  totalGastos: number;
   cantidadGastos: number;
   cantidadAbonos: number;
 }

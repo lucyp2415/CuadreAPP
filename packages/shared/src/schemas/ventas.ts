@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { type EstadoVenta, MetodoPago, type TasaItbis, TASAS_ITBIS } from '../enums';
 import { calcItbis, dividirRedondeado } from '../money';
+import { type MetodoDinero, metodoDineroSchema } from './clientes';
 import { textoRequerido } from './comunes';
 import { centavosSchema, EXISTENCIAS_MAXIMAS } from './productos';
 
@@ -60,6 +61,19 @@ export function formatPorcentaje(centesimas: number): string {
   return `${(centesimas / 100).toLocaleString('en-US', { maximumFractionDigits: 2 })} %`;
 }
 
+/** Una parte de un pago combinado. */
+export const pagoVentaSchema = z.strictObject(
+  {
+    metodo: metodoDineroSchema,
+    monto: centavosSchema('Escribe el monto de cada método.').min(
+      1,
+      'Cada método del pago combinado lleva un monto mayor que cero.',
+    ),
+  },
+  { error: 'Hay un campo que no se puede usar aquí.' },
+);
+export type PagoVentaEntrada = z.output<typeof pagoVentaSchema>;
+
 /** `POST /ventas`. El backend recalcula todos los montos; aquí no viaja ningún total. */
 export const crearVentaSchema = z
   .strictObject(
@@ -69,10 +83,24 @@ export const crearVentaSchema = z
         .min(1, 'La venta necesita al menos un producto.')
         .max(MAX_LINEAS_VENTA, `Una venta lleva como máximo ${String(MAX_LINEAS_VENTA)} líneas.`),
       metodoPago: z.enum(
-        [MetodoPago.EFECTIVO, MetodoPago.TARJETA, MetodoPago.TRANSFERENCIA, MetodoPago.FIADO],
+        [
+          MetodoPago.EFECTIVO,
+          MetodoPago.TARJETA,
+          MetodoPago.TRANSFERENCIA,
+          MetodoPago.FIADO,
+          MetodoPago.MIXTO,
+        ],
         { error: 'Elige cómo te pagaron.' },
       ),
-      /** Efectivo entregado, en centavos. Solo con EFECTIVO; si falta, se asume el monto exacto. */
+      /**
+       * Solo con MIXTO: cuánto va por cada método (dos o tres, sin repetir). Tienen que sumar el
+       * total que calcula el backend.
+       */
+      pagos: z.array(pagoVentaSchema).max(3, 'Usa como máximo tres métodos.').optional(),
+      /**
+       * Efectivo entregado, en centavos. Con EFECTIVO o con la parte en efectivo de un MIXTO; si
+       * falta, se asume el monto exacto.
+       */
       recibido: centavosSchema('Escribe cuánto te dieron.').nullable().optional(),
       /** Descuento a toda la venta, en porcentaje (`10` = 10 %, hasta dos decimales). */
       descuentoPorcentaje: descuentoPorcentajeSchema.optional(),
@@ -84,6 +112,18 @@ export const crearVentaSchema = z
   .refine((v) => v.metodoPago !== 'FIADO' || Boolean(v.clienteId), {
     error: 'Para vender fiado elige el cliente.',
     path: ['clienteId'],
+  })
+  .refine((v) => v.metodoPago === 'MIXTO' || v.pagos === undefined, {
+    error: 'Solo el pago combinado lleva varios métodos.',
+    path: ['pagos'],
+  })
+  .refine((v) => v.metodoPago !== 'MIXTO' || (v.pagos?.length ?? 0) >= 2, {
+    error: 'Para el pago combinado pon al menos dos métodos con su monto.',
+    path: ['pagos'],
+  })
+  .refine((v) => new Set(v.pagos?.map((p) => p.metodo)).size === (v.pagos?.length ?? 0), {
+    error: 'Cada método va una sola vez en el pago combinado.',
+    path: ['pagos'],
   });
 export type CrearVentaInput = z.input<typeof crearVentaSchema>;
 export type CrearVenta = z.output<typeof crearVentaSchema>;
@@ -205,6 +245,12 @@ export interface VentaItemDatos {
   total: number;
 }
 
+/** Cuánto entró por cada método (una sola parte si no es combinado). */
+export interface PagoVenta {
+  metodo: MetodoDinero | 'FIADO';
+  monto: number;
+}
+
 export interface VentaDatos {
   id: string;
   numero: number;
@@ -216,6 +262,8 @@ export interface VentaDatos {
   /** Porcentaje de descuento en centésimas (`1050` = 10.50 %). */
   descuentoPct: number;
   total: number;
+  /** Reparto por método. Con un solo método, una parte con el total. */
+  pagos: PagoVenta[];
   recibido: number | null;
   devuelta: number | null;
   estado: EstadoVenta;

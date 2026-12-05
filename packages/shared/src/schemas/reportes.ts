@@ -58,6 +58,7 @@ export interface ResumenReporte {
   gastos: { cantidad: number; total: number };
   /** Ventas − gastos. */
   balance: number;
+  /** Una venta combinada suma su parte a cada uno de sus métodos. */
   ventasPorMetodo: VentasPorMetodo[];
   anuladas: { cantidad: number; total: number };
   /** `null` para el cajero: no ve la ganancia. */

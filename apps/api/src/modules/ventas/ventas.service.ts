@@ -6,6 +6,8 @@ import {
   formatRD,
   type LineaConPrecio,
   type ListarVentas,
+  type MetodoPago,
+  type PagoVenta,
   type ListaVentas,
   MONTO_MAXIMO,
   porcentajeACentesimas,
@@ -30,6 +32,7 @@ const VENTA_SELECT = {
   descuento: true,
   descuentoPct: true,
   total: true,
+  pagos: { select: { metodo: true, monto: true }, orderBy: { metodo: 'asc' } },
   recibido: true,
   devuelta: true,
   estado: true,
@@ -56,8 +59,16 @@ const VENTA_DETALLE_SELECT = {
 
 type VentaFila = Prisma.VentaGetPayload<{ select: typeof VENTA_DETALLE_SELECT }>;
 
+/** Las partes nunca son MIXTO (eso es la venta entera). */
+function partes(pagos: { metodo: MetodoPago; monto: number }[]): PagoVenta[] {
+  return pagos.map(({ metodo, monto }) => {
+    if (metodo === 'MIXTO') throw new Error('Parte de pago MIXTO');
+    return { metodo, monto };
+  });
+}
+
 function aDatos(v: VentaFila): VentaDatos {
-  return { ...v, creadaEn: v.creadaEn.toISOString() };
+  return { ...v, pagos: partes(v.pagos), creadaEn: v.creadaEn.toISOString() };
 }
 
 const ventaNoEncontrada = () =>
@@ -128,7 +139,9 @@ export class VentasService {
           descuentoPct,
           itbis: totales.itbis,
           total: totales.total,
-          ...pago,
+          recibido: pago.recibido,
+          devuelta: pago.devuelta,
+          pagos: { create: pago.partes.map((p) => ({ ...p, negocioId })) },
           items: {
             create: totales.lineas.map((l, i) => ({
               productoId: lineas[i]?.productoId ?? null,
@@ -152,7 +165,8 @@ export class VentasService {
     const where: Prisma.VentaWhereInput = {
       negocioId: actual.negocioId,
       creadaEn: { gte: inicio, lt: fin },
-      ...(query.metodo ? { metodoPago: query.metodo } : {}),
+      // Una venta combinada sale en cada uno de sus métodos.
+      ...(query.metodo ? { pagos: { some: { metodo: query.metodo } } } : {}),
     };
     const [filas, completadas, anuladas] = await this.prisma.$transaction([
       this.prisma.venta.findMany({
@@ -169,6 +183,7 @@ export class VentasService {
     ]);
     const ventas: VentaResumen[] = filas.map(({ _count, ...v }) => ({
       ...v,
+      pagos: partes(v.pagos),
       creadaEn: v.creadaEn.toISOString(),
       lineas: _count.items,
     }));
@@ -320,23 +335,46 @@ export class VentasService {
     });
   }
 
-  /** Efectivo: lo recibido no puede ser menor que el total. Otros métodos no llevan devuelta. */
+  /**
+   * Reparte el total entre métodos y calcula la devuelta. Con un solo método, una parte con el
+   * total. Con MIXTO, las partes tienen que sumar exactamente el total. Lo recibido en efectivo
+   * (si hay efectivo) no puede ser menor que esa parte; la devuelta sale solo de ahí.
+   */
   private calcularPago(
     datos: CrearVenta,
     total: number,
-  ): { recibido: number | null; devuelta: number | null } {
-    if (datos.metodoPago !== 'EFECTIVO') return { recibido: null, devuelta: null };
-    const recibido = datos.recibido ?? total;
-    if (recibido < total) {
+  ): { recibido: number | null; devuelta: number | null; partes: PagoVenta[] } {
+    const partes: PagoVenta[] =
+      datos.metodoPago === 'MIXTO'
+        ? (datos.pagos ?? []).map((p) => ({ metodo: p.metodo, monto: p.monto }))
+        : [{ metodo: datos.metodoPago, monto: total }];
+    if (datos.metodoPago === 'MIXTO') {
+      const suma = partes.reduce((s, p) => s + p.monto, 0);
+      if (suma !== total) {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'PAGOS_NO_CUADRAN',
+          suma < total
+            ? `Los pagos suman ${formatRD(suma)} y la venta es de ${formatRD(total)}: faltan ${formatRD(total - suma)}.`
+            : `Los pagos suman ${formatRD(suma)} y la venta es de ${formatRD(total)}: sobran ${formatRD(suma - total)}.`,
+        );
+      }
+    }
+
+    const efectivo = partes.find((p) => p.metodo === 'EFECTIVO')?.monto;
+    if (efectivo === undefined) return { recibido: null, devuelta: null, partes };
+    const recibido = datos.recibido ?? efectivo;
+    if (recibido < efectivo) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         'EFECTIVO_INSUFICIENTE',
-        `Te dieron menos del total: faltan ${formatRD(total - recibido)}.`,
+        datos.metodoPago === 'MIXTO'
+          ? `Te dieron menos de lo que va en efectivo: faltan ${formatRD(efectivo - recibido)}.`
+          : `Te dieron menos del total: faltan ${formatRD(efectivo - recibido)}.`,
       );
     }
-    return { recibido, devuelta: recibido - total };
+    return { recibido, devuelta: recibido - efectivo, partes };
   }
-
   private async validarCliente(
     tx: Tx,
     negocioId: string,
@@ -358,7 +396,7 @@ export class VentasService {
       throw new AppException(
         HttpStatus.CONFLICT,
         'CLIENTE_INACTIVO',
-        ` está desactivado. Actívalo para fiarle.`,
+        `${cliente.nombre} está desactivado. Actívalo para fiarle.`,
       );
     }
     return clienteId;

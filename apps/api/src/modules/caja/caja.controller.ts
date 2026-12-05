@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -47,6 +47,9 @@ class ResumenCajaDto implements ResumenCaja {
   @ApiProperty({ description: 'inicial + ventas efectivo + abonos efectivo − gastos efectivo' })
   efectivoEsperado: number;
   @ApiProperty({ type: [VentasPorMetodoDto] }) ventas: VentasPorMetodoDto[];
+  @ApiProperty() cantidadVentas: number;
+  @ApiProperty({ description: 'Centavos, todos los métodos' }) totalVentas: number;
+  @ApiProperty({ description: 'Centavos, todos los métodos' }) totalGastos: number;
   @ApiProperty() cantidadAbonos: number;
   @ApiProperty() cantidadGastos: number;
 }
@@ -133,5 +136,17 @@ export class CajaController {
     @Query(new ZodValidationPipe(historialCajaSchema)) query: HistorialCaja,
   ): Promise<ListaCajas> {
     return this.caja.historial(negocioId, query);
+  }
+
+  // Va después de 'actual' e 'historial' para no tapar esas rutas.
+  @Get(':id')
+  @ApiOperation({
+    summary: 'Una caja con su resumen (para el recibo de cierre)',
+    description:
+      'El resumen se calcula con lo ligado a la caja; esperado, contado y diferencia son los guardados al cerrar.',
+  })
+  @ApiOkResponse({ type: CajaConResumenDto })
+  obtener(@NegocioActual() negocioId: string, @Param('id') id: string): Promise<CajaConResumen> {
+    return this.caja.obtener(negocioId, id);
   }
 }
