@@ -6,11 +6,14 @@ const CAJERO = { usuarioId: 'usr-2', negocioId: 'neg-1', rol: 'CAJERO' as const 
 
 function crear({ permitirSinStock = true, incluyeItbis = true } = {}) {
   const tx = {
-    $queryRaw: jest
-      .fn()
-      .mockResolvedValue([
-        { preciosIncluyenItbis: incluyeItbis, permitirVentaSinStock: permitirSinStock },
-      ]),
+    // Primero la fila del negocio; después la caja abierta (cajaAbiertaId).
+    $queryRaw: jest.fn((sql: TemplateStringsArray) =>
+      Promise.resolve(
+        sql.join('').includes('SesionCaja')
+          ? [{ id: 'caja-1' }]
+          : [{ preciosIncluyenItbis: incluyeItbis, permitirVentaSinStock: permitirSinStock }],
+      ),
+    ),
     producto: {
       findMany: jest
         .fn()
@@ -26,7 +29,6 @@ function crear({ permitirSinStock = true, incluyeItbis = true } = {}) {
         Promise.resolve({ ...args.data, creadaEn: new Date(), items: [] }),
       ),
     },
-    sesionCaja: { findFirst: jest.fn().mockResolvedValue({ id: 'caja-1' }) },
     cliente: { findFirst: jest.fn().mockResolvedValue({ nombre: 'Rosa', activo: true }) },
   };
   const prisma = {

@@ -12,6 +12,7 @@ import type { UsuarioToken } from '../../common/auth/usuario-token';
 import { AppException } from '../../common/errors/app.exception';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { cajaAbiertaId } from '../caja/caja-abierta';
 
 const GASTO_SELECT = {
   id: true,
@@ -64,22 +65,20 @@ export class GastosService {
 
   /** Lo registra quien esté en el negocio; si hay caja abierta, queda en ella. */
   async crear(actual: UsuarioToken, datos: CrearGasto): Promise<GastoDatos> {
-    const caja = await this.prisma.sesionCaja.findFirst({
-      where: { negocioId: actual.negocioId, estado: 'ABIERTA' },
-      select: { id: true },
-    });
-    const gasto = await this.prisma.gasto.create({
-      data: {
-        negocioId: actual.negocioId,
-        usuarioId: actual.usuarioId,
-        sesionCajaId: caja?.id ?? null,
-        concepto: datos.concepto,
-        categoria: datos.categoria ?? null,
-        monto: datos.monto,
-        metodoPago: datos.metodoPago,
-      },
-      select: GASTO_SELECT,
-    });
+    const gasto = await this.prisma.$transaction(async (tx) =>
+      tx.gasto.create({
+        data: {
+          negocioId: actual.negocioId,
+          usuarioId: actual.usuarioId,
+          sesionCajaId: await cajaAbiertaId(tx, actual.negocioId),
+          concepto: datos.concepto,
+          categoria: datos.categoria ?? null,
+          monto: datos.monto,
+          metodoPago: datos.metodoPago,
+        },
+        select: GASTO_SELECT,
+      }),
+    );
     return aDatos(gasto);
   }
 

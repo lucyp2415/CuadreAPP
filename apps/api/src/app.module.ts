@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env';
 import { AuthModule } from './modules/auth/auth.module';
+import { CajaModule } from './modules/caja/caja.module';
 import { CategoriasModule } from './modules/categorias/categorias.module';
 import { HealthModule } from './modules/health/health.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
@@ -28,6 +29,7 @@ import { PrismaModule } from './prisma/prisma.module';
     ClientesModule,
     FiadoModule,
     GastosModule,
+    CajaModule,
   ],
 })
 export class AppModule {}

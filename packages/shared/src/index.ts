@@ -10,3 +10,4 @@ export * from './schemas/ventas';
 export * from './schemas/clientes';
 export * from './schemas/gastos';
 export * from './fechas';
+export * from './schemas/caja';

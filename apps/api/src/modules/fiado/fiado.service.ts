@@ -9,6 +9,7 @@ import {
 import type { UsuarioToken } from '../../common/auth/usuario-token';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
+import { cajaAbiertaId } from '../caja/caja-abierta';
 import {
   ClientesService,
   clienteNoEncontrado,
@@ -56,17 +57,14 @@ export class FiadoService {
         );
       }
 
-      const caja = await tx.sesionCaja.findFirst({
-        where: { negocioId, estado: 'ABIERTA' },
-        select: { id: true },
-      });
+      const cajaId = await cajaAbiertaId(tx, negocioId);
       const abono = await tx.abono.create({
         data: {
           negocioId,
           clienteId: datos.clienteId,
           monto: datos.monto,
           metodoPago: datos.metodoPago,
-          sesionCajaId: caja?.id ?? null,
+          sesionCajaId: cajaId,
         },
         select: { id: true, clienteId: true, monto: true, metodoPago: true, creadoEn: true },
       });

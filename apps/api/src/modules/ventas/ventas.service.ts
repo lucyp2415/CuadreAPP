@@ -18,6 +18,7 @@ import type { UsuarioToken } from '../../common/auth/usuario-token';
 import { AppException } from '../../common/errors/app.exception';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import { cajaAbiertaId } from '../caja/caja-abierta';
 
 const VENTA_SELECT = {
   id: true,
@@ -104,17 +105,14 @@ export class VentasService {
       const clienteId = await this.validarCliente(tx, negocioId, datos.clienteId);
 
       const ultima = await tx.venta.aggregate({ where: { negocioId }, _max: { numero: true } });
-      const caja = await tx.sesionCaja.findFirst({
-        where: { negocioId, estado: 'ABIERTA' },
-        select: { id: true },
-      });
+      const cajaId = await cajaAbiertaId(tx, negocioId);
 
       return tx.venta.create({
         data: {
           negocioId,
           usuarioId,
           clienteId,
-          sesionCajaId: caja?.id ?? null,
+          sesionCajaId: cajaId,
           numero: (ultima._max.numero ?? 0) + 1,
           metodoPago: datos.metodoPago,
           subtotal: totales.subtotal,

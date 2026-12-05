@@ -16,8 +16,10 @@ function db(fiado: number, abonado: number) {
         Promise.resolve({ id: 'ab-1', ...args.data, creadoEn: new Date() }),
       ),
     },
-    $queryRaw: jest.fn().mockResolvedValue([{ nombre: 'Rosa' }]),
-    sesionCaja: { findFirst: jest.fn().mockResolvedValue(null) },
+    // La fila del cliente; la consulta de la caja abierta no encuentra ninguna.
+    $queryRaw: jest.fn((sql: TemplateStringsArray) =>
+      Promise.resolve(sql.join('').includes('SesionCaja') ? [] : [{ nombre: 'Rosa' }]),
+    ),
   };
 }
 
