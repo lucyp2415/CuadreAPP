@@ -21,6 +21,8 @@ export interface FiltrosProductos {
   buscar?: string;
   categoriaId?: string;
   agotados?: boolean;
+  /** Solo los desactivados (solo el dueño). */
+  desactivados?: boolean;
 }
 
 const CLAVES = {
@@ -36,6 +38,7 @@ function query(filtros: FiltrosProductos, page: number): string {
   if (filtros.buscar) params.set('buscar', filtros.buscar);
   if (filtros.categoriaId) params.set('categoriaId', filtros.categoriaId);
   if (filtros.agotados) params.set('agotados', 'true');
+  if (filtros.desactivados) params.set('desactivados', 'true');
   if (page > 1) params.set('page', String(page));
   const texto = params.toString();
   return texto ? `?${texto}` : '';

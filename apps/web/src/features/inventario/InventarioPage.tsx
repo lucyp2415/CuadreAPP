@@ -49,7 +49,11 @@ function ContenidoFila({ producto }: { producto: ProductoDatos }) {
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         <span className="text-cuerpo font-extrabold tabular">{formatRD(producto.precio)}</span>
-        <Existencias cantidad={producto.existencias} />
+        {producto.activo ? (
+          <Existencias cantidad={producto.existencias} />
+        ) : (
+          <Badge variant="neutral">Desactivado</Badge>
+        )}
       </span>
     </>
   );
@@ -87,6 +91,7 @@ export function InventarioPage() {
   const [params, setParams] = useSearchParams();
   const categoriaId = params.get('categoria') ?? undefined;
   const agotados = params.get('agotados') === '1';
+  const desactivados = esDueno && params.get('desactivados') === '1';
 
   const [texto, setTexto] = useState(params.get('buscar') ?? '');
   const buscar = useDebounced(texto.trim());
@@ -107,7 +112,11 @@ export function InventarioPage() {
     );
   }, [buscar, buscarEnUrl, setParams]);
 
-  const filtrar = (cambio: { categoria?: string | null; agotados?: boolean }) => {
+  const filtrar = (cambio: {
+    categoria?: string | null;
+    agotados?: boolean;
+    desactivados?: boolean;
+  }) => {
     setParams(
       (actual) => {
         const nuevo = new URLSearchParams(actual);
@@ -119,6 +128,10 @@ export function InventarioPage() {
           if (cambio.agotados) nuevo.set('agotados', '1');
           else nuevo.delete('agotados');
         }
+        if (cambio.desactivados !== undefined) {
+          if (cambio.desactivados) nuevo.set('desactivados', '1');
+          else nuevo.delete('desactivados');
+        }
         return nuevo;
       },
       { replace: true },
@@ -129,6 +142,7 @@ export function InventarioPage() {
     buscar: buscar === '' ? undefined : buscar,
     categoriaId,
     agotados,
+    desactivados,
   };
   const productos = useProductos(filtros);
   const categorias = useCategorias();
@@ -142,7 +156,7 @@ export function InventarioPage() {
 
   const lista = productos.data?.pages.flatMap((p) => p.items) ?? [];
   const total = productos.data?.pages[0]?.total;
-  const hayFiltros = buscar !== '' || categoriaId !== undefined || agotados;
+  const hayFiltros = buscar !== '' || categoriaId !== undefined || agotados || desactivados;
 
   return (
     <div className="flex flex-col gap-4">
@@ -217,9 +231,9 @@ export function InventarioPage() {
 
       <div role="group" aria-label="Filtrar" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         <Chip
-          activo={!categoriaId && !agotados}
+          activo={!categoriaId && !agotados && !desactivados}
           onClick={() => {
-            filtrar({ categoria: null, agotados: false });
+            filtrar({ categoria: null, agotados: false, desactivados: false });
           }}
         >
           Todos
@@ -227,7 +241,7 @@ export function InventarioPage() {
         <Chip
           activo={agotados}
           onClick={() => {
-            filtrar({ agotados: !agotados });
+            filtrar({ agotados: !agotados, desactivados: false });
           }}
         >
           Agotados
@@ -246,6 +260,16 @@ export function InventarioPage() {
             {c.nombre}
           </Chip>
         ))}
+        {esDueno && (
+          <Chip
+            activo={desactivados}
+            onClick={() => {
+              filtrar({ desactivados: !desactivados, agotados: false });
+            }}
+          >
+            Desactivados
+          </Chip>
+        )}
         {esDueno && (
           <Link
             to="/inventario/categorias"

@@ -187,6 +187,13 @@ describe('Productos, categorías e inventario (e2e)', () => {
         .set('Authorization', como(dueno))
         .expect(200);
       expect((leido.body as ProductoDatos).activo).toBe(false);
+
+      const desactivados = await listar(dueno, '?desactivados=true&buscar=Viejo Único');
+      expect(desactivados.items.map((p) => p.id)).toEqual([producto.id]);
+      await http()
+        .get('/api/productos?desactivados=true')
+        .set('Authorization', como(cajero))
+        .expect(403);
     });
 
     it('pagina de 30 en 30', async () => {

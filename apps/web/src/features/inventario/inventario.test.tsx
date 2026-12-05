@@ -221,6 +221,31 @@ describe('Inventario', () => {
     );
   });
 
+  it('el dueño encuentra los desactivados para activarlos de nuevo', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiInventario('DUENO', {
+      'GET /productos': (_: RequestInit | undefined, url: URL) =>
+        json(
+          200,
+          pagina(
+            url.searchParams.get('desactivados') === 'true'
+              ? [producto({ id: 'prod-7', nombre: 'Vela', activo: false })]
+              : [producto()],
+          ),
+        ),
+    });
+    renderApp('/inventario');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Desactivados' }));
+    const fila = (await screen.findByText('Vela')).closest('a');
+    expect(fila).toHaveAttribute('href', '/inventario/prod-7');
+    expect(within(fila as HTMLElement).getByText('Desactivado')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/productos?desactivados=true'),
+      expect.anything(),
+    );
+  });
+
   it('el cajero ve la lista pero no puede crear ni editar', async () => {
     apiInventario('CAJERO');
     const { router } = renderApp('/inventario');

@@ -126,8 +126,15 @@ export type AjusteStock = z.output<typeof ajusteStockSchema>;
 /** Productos por página en `GET /productos`. */
 export const PRODUCTOS_POR_PAGINA = 30;
 
-/** Query de `GET /productos?buscar=&categoriaId=&agotados=&page=`. */
+/**
+ * Query de `GET /productos?buscar=&categoriaId=&agotados=&desactivados=&page=`.
+ * `desactivados=true` lista solo los desactivados (solo el dueño).
+ */
 export const listarProductosSchema = z.object({
+  desactivados: z
+    .enum(['true', 'false'], { error: 'desactivados es true o false.' })
+    .transform((valor) => valor === 'true')
+    .optional(),
   buscar: z.string().trim().max(80, 'Esa búsqueda es demasiado larga.').optional(),
   categoriaId: z.string().trim().max(40).optional(),
   agotados: z

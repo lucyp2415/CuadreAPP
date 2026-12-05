@@ -27,7 +27,8 @@ export function BottomNav({ fixed = true, className }: BottomNavProps) {
               end={to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-etiqueta transition',
+                  // Etiquetas a 12px (text-nota): a 390px "Movimientos" no cabe a 14px (decidido en la Fase 2).
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-nota font-semibold transition',
                   isActive ? 'text-brand' : 'text-ink-muted hover:text-ink',
                 )
               }

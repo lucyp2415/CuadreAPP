@@ -54,12 +54,22 @@ export class ProductosService {
     private readonly categorias: CategoriasService,
   ) {}
 
-  /** Productos activos, por nombre. `buscar` mira el nombre y el código. */
+  /**
+   * Productos por nombre: los activos o, con `desactivados`, solo los desactivados (eso solo
+   * lo puede pedir el dueño). `buscar` mira el nombre y el código.
+   */
   async listar(actual: UsuarioToken, query: ListarProductos): Promise<Pagina<ProductoDatos>> {
-    const { buscar, categoriaId, agotados, page } = query;
+    const { buscar, categoriaId, agotados, desactivados, page } = query;
+    if (desactivados === true && actual.rol !== 'DUENO') {
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        'SIN_PERMISO',
+        'Solo el dueño del negocio puede hacer esto.',
+      );
+    }
     const where: Prisma.ProductoWhereInput = {
       negocioId: actual.negocioId,
-      activo: true,
+      activo: desactivados !== true,
       ...(categoriaId ? { categoriaId } : {}),
       ...(agotados === true ? { existencias: { lte: 0 } } : {}),
       ...(buscar
