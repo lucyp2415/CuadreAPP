@@ -111,6 +111,14 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - Build en Railway con `pnpm install --frozen-lockfile --prod=false`: con `NODE_ENV=production` pnpm omitiría las devDependencies (Nest CLI, Prisma CLI).
 - **Seed de demo** (`apps/api/src/seed/demo.ts` → `pnpm --filter @cuadre/api seed:demo` tras el build): crea "Colmado La Esquina" con 14 días de movimientos **usando los servicios reales** (las cifras cuadran) y luego mueve las fechas. En producción solo corre con `SEED_DEMO=true` + `DEMO_PASSWORD`; si la cuenta existe no hace nada, por eso va en el pre-deploy. En desarrollo la contraseña es `demo-cuadre-2026`.
 
+## Notas técnicas (mejoras tras las primeras pruebas, 2026-12-05)
+
+- **Pago combinado** (`metodoPago: 'MIXTO'` + `pagos: [{ metodo, monto }]`, 2 o 3 de efectivo, tarjeta y transferencia; nunca fiado ni métodos repetidos). Las partes tienen que sumar el total que calcula el backend (400 `PAGOS_NO_CUADRAN`). `recibido`/`devuelta` se refieren solo a la parte en efectivo.
+- **`VentaPago`**: toda venta guarda su reparto (una fila con el total si es de un solo método, fiado incluido; la migración rellenó las anteriores). Invariante: la suma de sus partes = `Venta.total` (lo comprueba un e2e). **Caja y reportes agrupan por `VentaPago`**, no por `Venta.metodoPago`: una combinada suma su parte a cada método y el esperado solo cuenta la parte en efectivo. Cantidad y total de ventas salen de `Venta` (si no, una combinada contaría dos veces). El filtro por método de Movimientos usa `pagos: { some: { metodo } }`.
+- **Turnos de caja**: el resumen trae `cantidadVentas`, `totalVentas` y `totalGastos` además del desglose. Inicio abre la caja ahí mismo y, abierta, muestra lo vendido en el turno con "Ver caja" y "Cerrar caja" (navega a `/caja` con `state.cerrar`). Al cerrar sale `ReciboCierre` (mono, `.imprimible`, `window.print()`); `GET /caja/:id` y `/caja/:id` lo reimprimen desde Cajas anteriores.
+- **Vender en escritorio** (≥1024px, `useMediaQuery(ESCRITORIO)` en `lib/useMediaQuery.ts`): productos a la izquierda y carrito fijo a la derecha (`aside`), sin hoja ni barra inferior; `AppLayout` quita el `max-w-3xl` en `/vender`. La cuadrícula de productos usa container queries (`@container`, `@md:`/`@3xl:`). En celular sigue igual. jsdom devuelve `matches: false`; las pruebas de escritorio hacen `vi.stubGlobal('matchMedia', …)`.
+- **Categorías** también desde Ajustes (solo dueño); `/inventario/categorias` vuelve a Ajustes si llegó con `state.desde = 'ajustes'`.
+
 ## Reglas que no se negocian
 
 - **Dinero en centavos enteros** (`Int`), nunca float. Formato solo en UI: `RD$ 1,250.00`. **El backend recalcula todos los totales** y es la autoridad.
@@ -121,7 +129,7 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Inventario**: la venta descuenta existencias en la misma transacción. Vender sin stock es configurable; se marca "Agotado".
 - **Fiado**: método `FIADO` requiere cliente. Saldo = fiados − abonos, siempre derivado (nunca editable).
 - **Anulación**: las ventas no se borran; se anulan con motivo, devuelven inventario, revierten fiado y se auditan.
-- **Caja**: una sola sesión abierta por negocio. Esperado = inicial + ventas efectivo + abonos efectivo − gastos efectivo. Se guarda la diferencia.
+- **Caja**: una sola sesión abierta por negocio. Esperado = inicial + ventas efectivo (incluida la parte en efectivo de los pagos combinados) + abonos efectivo − gastos efectivo. Se guarda la diferencia.
 - **Numeración** correlativa de ventas por negocio (`#0001`).
 - **Errores API**: `{ statusCode, message, code }`, mensajes en español.
 
