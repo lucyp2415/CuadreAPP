@@ -42,7 +42,9 @@ function ContenidoFila({ producto }: { producto: ProductoDatos }) {
         {iniciales(producto.nombre)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-cuerpo font-semibold">{producto.nombre}</span>
+        <span className="line-clamp-2 text-cuerpo font-semibold break-words">
+          {producto.nombre}
+        </span>
         {detalle && <span className="truncate text-sm text-ink-muted">{detalle}</span>}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">

@@ -55,6 +55,13 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Web**: access token solo en memoria (`features/auth/sesion.ts`); al abrir la app se restaura con `POST /auth/refresh`. `lib/api.ts` refresca una vez ante un 401 y repite; los refresh se serializan (promesa compartida + Web Locks entre pestañas).
 - **E2E** usan su propia BD (`<db>_test`, ver `apps/api/test/test-db.ts`); el `globalSetup` la crea y le aplica las migraciones.
 
+## Notas técnicas (Fase 2: usuarios, productos e inventario)
+
+- **Login limitado** (`modules/auth/limite-intentos.service.ts`): 5 fallos por correo o 20 por IP en 15 min → 429 `DEMASIADOS_INTENTOS` con `Retry-After`. En memoria (una instancia); `trust proxy = 1` para la IP real detrás de Railway.
+- **Usuarios** (`/usuarios`, solo dueño): nadie se desactiva ni se quita el rol de dueño a sí mismo; desactivar o cambiar contraseña revoca sus refresh tokens.
+- **Productos**: `DELETE` desactiva; las existencias solo cambian con `POST /productos/:id/ajuste-stock` (ENTRADA/SALIDA/CONTEO, atómico y en `Auditoria`). El cajero recibe `costo: null`. Código único entre productos activos del negocio.
+- **Web**: los formularios trabajan con texto y lo convierten con `encadenar(formulario, esquemaShared)` (`lib/zod.ts`). Rutas de dueño bajo `<SoloDueno>`.
+
 ## Reglas que no se negocian
 
 - **Dinero en centavos enteros** (`Int`), nunca float. Formato solo en UI: `RD$ 1,250.00`. **El backend recalcula todos los totales** y es la autoridad.
