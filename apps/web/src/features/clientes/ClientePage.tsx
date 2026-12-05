@@ -19,6 +19,7 @@ import {
   Button,
   Dialogo,
   Encabezado,
+  Input,
   MoneyInput,
   Opciones,
   Sheet,
@@ -32,6 +33,7 @@ import { nombreMetodo } from '../ventas/ticket';
 import {
   useAbonar,
   useActualizarCliente,
+  useAnularAbono,
   useDesactivarCliente,
   useEstadoCuenta,
 } from './clientes-api';
@@ -126,8 +128,83 @@ function AbonoSheet({
   );
 }
 
-function FilaMovimiento({ m }: { m: MovimientoCuenta }) {
-  const anulada = m.tipo === 'FIADO' && m.estado === 'ANULADA';
+function AnularAbonoSheet({
+  abono,
+  onClose,
+  onAnulado,
+}: {
+  abono: { id: string; monto: number } | null;
+  onClose: () => void;
+  onAnulado: (mensaje: string) => void;
+}) {
+  const anular = useAnularAbono();
+  const [motivo, setMotivo] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const cerrar = () => {
+    setMotivo('');
+    setError(null);
+    anular.reset();
+    onClose();
+  };
+
+  return (
+    <Sheet
+      open={abono !== null}
+      onClose={cerrar}
+      title="Anular abono"
+      footer={
+        <Button
+          variant="danger"
+          block
+          disabled={anular.isPending}
+          onClick={() => {
+            if (!abono) return;
+            if (!motivo.trim()) {
+              setError('Escribe por qué anulas el abono.');
+              return;
+            }
+            anular.mutate(
+              { id: abono.id, motivo: motivo.trim() },
+              {
+                onSuccess: (r) => {
+                  cerrar();
+                  onAnulado(
+                    `Anulamos el abono de ${formatRD(abono.monto)}. Ahora debe ${formatRD(r.saldo)}.`,
+                  );
+                },
+              },
+            );
+          }}
+        >
+          {anular.isPending ? 'Anulando…' : `Anular abono de ${formatRD(abono?.monto ?? 0)}`}
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <p className="text-cuerpo">
+          El abono queda en el estado de cuenta como anulado y el monto vuelve a la deuda. Si fue en
+          efectivo con la caja abierta, deja de contarse en la caja.
+        </p>
+        <Input
+          label="Motivo"
+          value={motivo}
+          maxLength={160}
+          error={error ?? undefined}
+          placeholder="Ej.: se registró dos veces"
+          onChange={(e) => {
+            setMotivo(e.target.value);
+            setError(null);
+          }}
+        />
+        {anular.isError && <Aviso tipo="error">{anular.error.message}</Aviso>}
+      </div>
+    </Sheet>
+  );
+}
+
+function FilaMovimiento({ m, onAnular }: { m: MovimientoCuenta; onAnular?: () => void }) {
+  const anulada = m.tipo === 'FIADO' ? m.estado === 'ANULADA' : m.anulado;
   const contenido = (
     <>
       <span className="flex min-w-0 flex-1 flex-col">
@@ -139,6 +216,9 @@ function FilaMovimiento({ m }: { m: MovimientoCuenta }) {
         <span className="text-sm text-ink-muted tabular">
           {formatFechaHora(new Date(m.fecha))} · Saldo {formatRD(m.saldo)}
         </span>
+        {m.tipo === 'ABONO' && m.motivoAnulacion && (
+          <span className="text-sm text-ink-muted">Motivo: {m.motivoAnulacion}</span>
+        )}
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         {/* El fiado sube la deuda (+) y el abono la baja (−): con signo, no solo con color. */}
@@ -150,7 +230,7 @@ function FilaMovimiento({ m }: { m: MovimientoCuenta }) {
         >
           {m.tipo === 'FIADO' ? '+' : SIGNO_MENOS} {formatRD(m.monto)}
         </span>
-        {anulada && <Badge variant="vencido">Anulada</Badge>}
+        {anulada && <Badge variant="vencido">{m.tipo === 'FIADO' ? 'Anulada' : 'Anulado'}</Badge>}
       </span>
     </>
   );
@@ -164,12 +244,23 @@ function FilaMovimiento({ m }: { m: MovimientoCuenta }) {
           {contenido}
         </Link>
       ) : (
-        <div className="flex min-h-16 items-center gap-3 py-3">{contenido}</div>
+        <div className="flex min-h-16 items-center gap-3 py-3">
+          {contenido}
+          {onAnular && (
+            <button
+              type="button"
+              aria-label={`Anular abono de ${formatRD(m.monto)}`}
+              onClick={onAnular}
+              className="flex h-12 shrink-0 items-center rounded-md border border-line-strong px-3 text-sm font-bold text-danger-ink hover:bg-surface-sunken"
+            >
+              Anular
+            </button>
+          )}
+        </div>
       )}
     </li>
   );
 }
-
 /** Estado de cuenta del cliente: saldo, abono, recordatorio por WhatsApp y movimientos. */
 export function ClientePage() {
   const { id = '' } = useParams();
@@ -181,6 +272,7 @@ export function ClientePage() {
   const [abonando, setAbonando] = useState(false);
   const [editando, setEditando] = useState(false);
   const [desactivando, setDesactivando] = useState(false);
+  const [anulando, setAnulando] = useState<{ id: string; monto: number } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   if (estado.isError) {
@@ -328,7 +420,18 @@ export function ClientePage() {
         ) : (
           <ul aria-label="Movimientos del cliente">
             {[...movimientos].reverse().map((m) => (
-              <FilaMovimiento key={`${m.tipo}-${m.id}`} m={m} />
+              <FilaMovimiento
+                key={`${m.tipo}-${m.id}`}
+                m={m}
+                onAnular={
+                  esDueno && m.tipo === 'ABONO' && !m.anulado
+                    ? () => {
+                        setAviso(null);
+                        setAnulando({ id: m.id, monto: m.monto });
+                      }
+                    : undefined
+                }
+              />
             ))}
           </ul>
         )}
@@ -358,6 +461,13 @@ export function ClientePage() {
       />
       {esDueno && (
         <>
+          <AnularAbonoSheet
+            abono={anulando}
+            onClose={() => {
+              setAnulando(null);
+            }}
+            onAnulado={setAviso}
+          />
           <ClienteFormSheet
             open={editando}
             cliente={cliente}

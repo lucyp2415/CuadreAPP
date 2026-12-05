@@ -30,6 +30,9 @@ class MovimientoCuentaDto {
   @ApiProperty({ description: 'Centavos' }) monto: number;
   @ApiProperty({ required: false, enum: Object.values(EstadoVenta) }) estado?: EstadoVenta;
   @ApiProperty({ required: false, enum: METODOS_DINERO }) metodoPago?: MetodoDinero;
+  @ApiProperty({ required: false, description: 'Solo abonos: anulado por el dueño' })
+  anulado?: boolean;
+  @ApiProperty({ required: false, type: String, nullable: true }) motivoAnulacion?: string | null;
   @ApiProperty({ description: 'Saldo después del movimiento (centavos)' }) saldo: number;
 }
 

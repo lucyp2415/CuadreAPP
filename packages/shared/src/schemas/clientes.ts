@@ -132,7 +132,15 @@ export interface AbonoDatos {
   creadoEn: string;
 }
 
-/** Abono recién registrado, con el saldo que le queda al cliente. */
+/** `POST /fiado/abonos/:id/anular` (solo el dueño). */
+export const anularAbonoSchema = z.strictObject(
+  { motivo: textoRequerido('Escribe por qué anulas el abono.', 160) },
+  { error: 'Hay un campo que no se puede usar aquí.' },
+);
+export type AnularAbonoInput = z.input<typeof anularAbonoSchema>;
+export type AnularAbono = z.output<typeof anularAbonoSchema>;
+
+/** Abono recién registrado (o anulado), con el saldo que le queda al cliente. */
 export interface AbonoRespuesta {
   abono: AbonoDatos;
   saldo: number;
@@ -156,6 +164,9 @@ export type MovimientoCuenta =
       fecha: string;
       monto: number;
       metodoPago: MetodoDinero;
+      /** Anulado por el dueño: se muestra, pero no baja el saldo. */
+      anulado: boolean;
+      motivoAnulacion: string | null;
       saldo: number;
     };
 

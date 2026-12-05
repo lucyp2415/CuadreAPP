@@ -27,7 +27,7 @@ export const clienteNoEncontrado = () =>
   new AppException(HttpStatus.NOT_FOUND, 'CLIENTE_NO_ENCONTRADO', 'No encontramos ese cliente.');
 
 /**
- * Saldo de fiado por cliente: ventas FIADO no anuladas − abonos. Siempre derivado de los
+ * Saldo de fiado por cliente: ventas FIADO no anuladas − abonos no anulados. Siempre derivado de los
  * movimientos, nunca guardado (sección 3). Sin `clienteIds`, calcula todos los del negocio.
  */
 export async function saldosDeClientes(
@@ -44,7 +44,7 @@ export async function saldosDeClientes(
     }),
     db.abono.groupBy({
       by: ['clienteId'],
-      where: { negocioId, ...filtroCliente },
+      where: { negocioId, anuladoEn: null, ...filtroCliente },
       _sum: { monto: true },
     }),
   ]);
@@ -152,7 +152,14 @@ export class ClientesService {
       }),
       this.prisma.abono.findMany({
         where: { negocioId, clienteId: id },
-        select: { id: true, monto: true, metodoPago: true, creadoEn: true },
+        select: {
+          id: true,
+          monto: true,
+          metodoPago: true,
+          creadoEn: true,
+          anuladoEn: true,
+          motivoAnulacion: true,
+        },
       }),
     ]);
 
@@ -172,13 +179,15 @@ export class ClientesService {
       })),
       ...abonos.map((a) => ({
         fecha: a.creadoEn,
-        delta: -a.monto,
+        delta: a.anuladoEn ? 0 : -a.monto,
         crear: (saldo: number): MovimientoCuenta => ({
           tipo: 'ABONO',
           id: a.id,
           fecha: a.creadoEn.toISOString(),
           monto: a.monto,
           metodoPago: a.metodoPago as MetodoDinero,
+          anulado: a.anuladoEn !== null,
+          motivoAnulacion: a.motivoAnulacion,
           saldo,
         }),
       })),
@@ -190,7 +199,7 @@ export class ClientesService {
       return e.crear(saldo);
     });
     const fiado = ventas.filter((v) => v.estado === 'COMPLETADA').reduce((s, v) => s + v.total, 0);
-    const abonado = abonos.reduce((s, a) => s + a.monto, 0);
+    const abonado = abonos.filter((a) => !a.anuladoEn).reduce((s, a) => s + a.monto, 0);
 
     return {
       cliente: { ...cliente, saldo: fiado - abonado },

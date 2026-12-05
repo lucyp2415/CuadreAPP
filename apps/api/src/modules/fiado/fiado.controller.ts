@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -8,12 +8,14 @@ import {
 } from '@nestjs/swagger';
 import {
   type AbonoRespuesta,
+  type AnularAbono,
+  anularAbonoSchema,
   type CrearAbono,
   crearAbonoSchema,
   type ListaDeudores,
 } from '@cuadre/shared';
 import type { UsuarioToken } from '../../common/auth/usuario-token';
-import { NegocioActual, UsuarioActual } from '../../common/decorators/auth.decorators';
+import { NegocioActual, Roles, UsuarioActual } from '../../common/decorators/auth.decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { ApiZodBody } from '../../common/swagger/zod-openapi';
 import { AbonoRespuestaDto, ListaDeudoresDto } from '../clientes/clientes.dto';
@@ -46,5 +48,24 @@ export class FiadoController {
     @Body(new ZodValidationPipe(crearAbonoSchema)) datos: CrearAbono,
   ): Promise<AbonoRespuesta> {
     return this.fiado.abonar(actual, datos);
+  }
+
+  @Post('abonos/:id/anular')
+  @Roles('DUENO')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Anular un abono con motivo (solo el dueño; queda auditado)',
+    description:
+      'El abono se conserva marcado como anulado: ya no baja el saldo ni cuenta en la caja abierta. ' +
+      'Responde el saldo que queda. Si ya estaba anulado: 409 ABONO_YA_ANULADO.',
+  })
+  @ApiZodBody(anularAbonoSchema)
+  @ApiOkResponse({ type: AbonoRespuestaDto })
+  anular(
+    @UsuarioActual() actual: UsuarioToken,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(anularAbonoSchema)) datos: AnularAbono,
+  ): Promise<AbonoRespuesta> {
+    return this.fiado.anularAbono(actual, id, datos);
   }
 }

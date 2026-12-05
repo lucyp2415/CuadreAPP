@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anularAbonoSchema,
   crearAbonoSchema,
   crearClienteSchema,
   enlaceWhatsAppA,
@@ -64,6 +65,15 @@ describe('WhatsApp', () => {
 });
 
 describe('abonos y gastos', () => {
+  it('pide motivo para anular un abono', () => {
+    expect(anularAbonoSchema.safeParse({ motivo: '  ' }).error?.issues[0]?.message).toBe(
+      'Escribe por qué anulas el abono.',
+    );
+    expect(anularAbonoSchema.parse({ motivo: ' Se registró dos veces ' })).toEqual({
+      motivo: 'Se registró dos veces',
+    });
+  });
+
   it('no aceptan fiado ni montos en cero', () => {
     expect(
       crearAbonoSchema.safeParse({ clienteId: 'c1', monto: 100, metodoPago: 'FIADO' }).success,

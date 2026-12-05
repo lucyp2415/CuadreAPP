@@ -59,6 +59,8 @@ const ESTADO: EstadoCuenta = {
       fecha: '2026-12-02T15:00:00.000Z',
       monto: 20000,
       metodoPago: 'EFECTIVO',
+      anulado: false,
+      motivoAnulacion: null,
       saldo: 60000,
     },
   ],
@@ -189,6 +191,56 @@ describe('Clientes y fiado', () => {
     await usuario.click(screen.getByRole('button', { name: 'Activar de nuevo' }));
     expect(await screen.findByText('Activamos a Rosa Peña de nuevo.')).toBeInTheDocument();
     expect(cuerpoEnviado(fetch, 'PATCH /clientes/cli-1')).toEqual({ activo: true });
+  });
+
+  it('el dueño anula un abono con motivo; el cajero no ve el botón', async () => {
+    const usuario = userEvent.setup();
+    const fetch = api('DUENO', {
+      'POST /fiado/abonos/a-1/anular': () =>
+        json(200, {
+          abono: {
+            id: 'a-1',
+            clienteId: 'cli-1',
+            monto: 20000,
+            metodoPago: 'EFECTIVO',
+            creadoEn: '',
+          },
+          saldo: 80000,
+        }),
+    });
+    renderApp('/clientes/cli-1');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Anular abono de RD$ 200.00' }));
+    const hoja = screen.getByRole('dialog', { name: 'Anular abono' });
+    await usuario.click(within(hoja).getByRole('button', { name: 'Anular abono de RD$ 200.00' }));
+    expect(within(hoja).getByText('Escribe por qué anulas el abono.')).toBeInTheDocument();
+    await usuario.type(within(hoja).getByLabelText('Motivo'), 'Se registró dos veces');
+    await usuario.click(within(hoja).getByRole('button', { name: 'Anular abono de RD$ 200.00' }));
+
+    expect(
+      await screen.findByText('Anulamos el abono de RD$ 200.00. Ahora debe RD$ 800.00.'),
+    ).toBeInTheDocument();
+    expect(cuerpoEnviado(fetch, 'POST /fiado/abonos/a-1/anular')).toEqual({
+      motivo: 'Se registró dos veces',
+    });
+  });
+
+  it('un abono anulado se ve tachado con su motivo y sin botón', async () => {
+    api('CAJERO', {
+      'GET /clientes/cli-1/estado-cuenta': () =>
+        json(200, {
+          ...ESTADO,
+          movimientos: [
+            ESTADO.movimientos[0],
+            { ...ESTADO.movimientos[1], anulado: true, motivoAnulacion: 'Duplicado', saldo: 80000 },
+          ],
+        }),
+    });
+    renderApp('/clientes/cli-1');
+
+    expect(await screen.findByText('Motivo: Duplicado')).toBeInTheDocument();
+    expect(screen.getByText('Anulado')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Anular abono/ })).not.toBeInTheDocument();
   });
 
   it('no deja abonar más de lo que debe', async () => {

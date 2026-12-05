@@ -1,5 +1,6 @@
 import type {
   AbonoRespuesta,
+  AnularAbonoInput,
   ActualizarCliente,
   ClienteDatos,
   CrearAbono,
@@ -50,7 +51,13 @@ export function useEstadoCuenta(id: string) {
 /** Cualquier cambio de clientes o de su fiado refresca todo lo de clientes. */
 function useRefrescarClientes() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: CLAVES.clientes });
+  return async () => {
+    // Los abonos en efectivo (y su anulación) también cambian el resumen de la caja.
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: CLAVES.clientes }),
+      queryClient.invalidateQueries({ queryKey: ['caja', 'actual'] }),
+    ]);
+  };
 }
 
 export function useCrearCliente() {
@@ -76,6 +83,19 @@ export function useDesactivarCliente(id: string) {
   const refrescar = useRefrescarClientes();
   return useMutation({
     mutationFn: () => api<undefined>(`/clientes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    onSuccess: refrescar,
+  });
+}
+
+/** Anular un abono (solo el dueño), con motivo. */
+export function useAnularAbono() {
+  const refrescar = useRefrescarClientes();
+  return useMutation({
+    mutationFn: ({ id, motivo }: { id: string; motivo: string }) =>
+      api<AbonoRespuesta>(`/fiado/abonos/${encodeURIComponent(id)}/anular`, {
+        method: 'POST',
+        body: { motivo } satisfies AnularAbonoInput,
+      }),
     onSuccess: refrescar,
   });
 }

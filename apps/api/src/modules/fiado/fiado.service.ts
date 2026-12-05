@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  type AbonoDatos,
   type AbonoRespuesta,
+  type AnularAbono,
   type CrearAbono,
   formatRD,
   type ListaDeudores,
@@ -15,6 +17,30 @@ import {
   clienteNoEncontrado,
   saldosDeClientes,
 } from '../clientes/clientes.service';
+
+const ABONO_SELECT = {
+  id: true,
+  clienteId: true,
+  monto: true,
+  metodoPago: true,
+  creadoEn: true,
+} as const;
+
+function aAbonoDatos(a: {
+  id: string;
+  clienteId: string;
+  monto: number;
+  metodoPago: string;
+  creadoEn: Date;
+}): AbonoDatos {
+  return {
+    id: a.id,
+    clienteId: a.clienteId,
+    monto: a.monto,
+    metodoPago: a.metodoPago as MetodoDinero,
+    creadoEn: a.creadoEn.toISOString(),
+  };
+}
 
 @Injectable()
 export class FiadoService {
@@ -66,16 +92,69 @@ export class FiadoService {
           metodoPago: datos.metodoPago,
           sesionCajaId: cajaId,
         },
-        select: { id: true, clienteId: true, monto: true, metodoPago: true, creadoEn: true },
+        select: ABONO_SELECT,
       });
       return {
-        abono: {
-          ...abono,
-          metodoPago: abono.metodoPago as MetodoDinero,
-          creadoEn: abono.creadoEn.toISOString(),
-        },
+        abono: aAbonoDatos(abono),
         saldo: saldo - datos.monto,
       };
+    });
+  }
+
+  /**
+   * Anula un abono (solo el dueño): se conserva con su motivo, pero deja de bajar el saldo y
+   * de contar en la caja abierta. Una caja ya cerrada guarda su cuadre tal como estaba.
+   */
+  async anularAbono(
+    actual: UsuarioToken,
+    id: string,
+    { motivo }: AnularAbono,
+  ): Promise<AbonoRespuesta> {
+    const { negocioId, usuarioId } = actual;
+    return this.prisma.$transaction(async (tx) => {
+      const abono = await tx.abono.findFirst({
+        where: { id, negocioId },
+        select: { ...ABONO_SELECT, anuladoEn: true, cliente: { select: { nombre: true } } },
+      });
+      if (!abono) {
+        throw new AppException(
+          HttpStatus.NOT_FOUND,
+          'ABONO_NO_ENCONTRADO',
+          'No encontramos ese abono.',
+        );
+      }
+      // Mismo bloqueo que al abonar, para que el saldo no se calcule a medias.
+      await tx.$queryRaw`SELECT id FROM "Cliente" WHERE id = ${abono.clienteId} AND "negocioId" = ${negocioId} FOR UPDATE`;
+      const { count } = await tx.abono.updateMany({
+        where: { id, negocioId, anuladoEn: null },
+        data: { anuladoEn: new Date(), motivoAnulacion: motivo },
+      });
+      if (count === 0) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'ABONO_YA_ANULADO',
+          'Ese abono ya estaba anulado.',
+        );
+      }
+      await tx.auditoria.create({
+        data: {
+          negocioId,
+          usuarioId,
+          accion: 'ANULAR_ABONO',
+          entidad: 'Abono',
+          entidadId: id,
+          datos: {
+            motivo,
+            cliente: abono.cliente.nombre,
+            monto: abono.monto,
+            metodoPago: abono.metodoPago,
+            creadoEn: abono.creadoEn.toISOString(),
+          },
+        },
+      });
+      const saldo =
+        (await saldosDeClientes(tx, negocioId, [abono.clienteId])).get(abono.clienteId) ?? 0;
+      return { abono: aAbonoDatos(abono), saldo };
     });
   }
 }

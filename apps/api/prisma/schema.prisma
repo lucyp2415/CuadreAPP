@@ -198,6 +198,9 @@ model Abono {
   monto        Int
   metodoPago   MetodoPago // nunca FIADO (se valida en la API)
   creadoEn     DateTime   @default(now())
+  /// Anulado por el dueño: se conserva, pero ya no baja el saldo ni cuenta en la caja.
+  anuladoEn       DateTime?
+  motivoAnulacion String?
 
   negocio    Negocio     @relation(fields: [negocioId], references: [id])
   cliente    Cliente     @relation(fields: [clienteId], references: [id])

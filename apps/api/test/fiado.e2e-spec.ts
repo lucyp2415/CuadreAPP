@@ -1,5 +1,6 @@
 import type {
   AbonoRespuesta,
+  CajaActual,
   ClienteDatos,
   EstadoCuenta,
   ListaDeudores,
@@ -67,12 +68,14 @@ describe('Clientes y fiado (e2e)', () => {
     return res.body as EstadoCuenta;
   }
 
-  /** El saldo que reporta la API es fiados no anulados − abonos, recalculado aquí desde cero. */
+  /** El saldo que reporta la API es fiados no anulados − abonos no anulados, recalculado aquí. */
   function expectCuadra(e: EstadoCuenta) {
     const fiados = e.movimientos
       .filter((m) => m.tipo === 'FIADO' && m.estado === 'COMPLETADA')
       .reduce((s, m) => s + m.monto, 0);
-    const abonos = e.movimientos.filter((m) => m.tipo === 'ABONO').reduce((s, m) => s + m.monto, 0);
+    const abonos = e.movimientos
+      .filter((m) => m.tipo === 'ABONO' && !m.anulado)
+      .reduce((s, m) => s + m.monto, 0);
     expect(e.fiado).toBe(fiados);
     expect(e.abonado).toBe(abonos);
     expect(e.saldo).toBe(fiados - abonos);
@@ -188,6 +191,68 @@ describe('Clientes y fiado (e2e)', () => {
         .send({ activo: true })
         .expect(200);
       await fiar(dueno, cliente.id, 2000);
+    });
+
+    it('el dueño anula un abono: vuelve al saldo, sale de la caja y queda auditado', async () => {
+      const cliente = await crearCliente(dueno, { nombre: 'Pedro Anulado' });
+      await fiar(dueno, cliente.id, 10000);
+      const abono = (await abonar(dueno, cliente.id, 4000).expect(201)).body as AbonoRespuesta;
+      expect(abono.saldo).toBe(6000);
+      const cajaAntes = (
+        await http().get('/api/caja/actual').set('Authorization', como(dueno)).expect(200)
+      ).body as CajaActual;
+
+      await http()
+        .post(`/api/fiado/abonos/${abono.abono.id}/anular`)
+        .set('Authorization', como(cajero))
+        .send({ motivo: 'Error' })
+        .expect(403);
+      const sinMotivo = await http()
+        .post(`/api/fiado/abonos/${abono.abono.id}/anular`)
+        .set('Authorization', como(dueno))
+        .send({ motivo: ' ' })
+        .expect(400);
+      expect(sinMotivo.body).toMatchObject({ message: 'Escribe por qué anulas el abono.' });
+
+      const anulado = (
+        await http()
+          .post(`/api/fiado/abonos/${abono.abono.id}/anular`)
+          .set('Authorization', como(dueno))
+          .send({ motivo: 'Se registró dos veces' })
+          .expect(200)
+      ).body as AbonoRespuesta;
+      expect(anulado.saldo).toBe(10000);
+
+      const e = await estado(dueno, cliente.id);
+      expectCuadra(e);
+      expect(e.saldo).toBe(10000);
+      expect(e.movimientos.at(-1)).toMatchObject({
+        tipo: 'ABONO',
+        anulado: true,
+        motivoAnulacion: 'Se registró dos veces',
+        saldo: 10000,
+      });
+
+      // El efectivo del abono ya no se espera en la caja.
+      const cajaDespues = (
+        await http().get('/api/caja/actual').set('Authorization', como(dueno)).expect(200)
+      ).body as CajaActual;
+      expect(cajaDespues.caja?.resumen.abonosEfectivo).toBe(
+        (cajaAntes.caja?.resumen.abonosEfectivo ?? 0) - 4000,
+      );
+
+      const otraVez = await http()
+        .post(`/api/fiado/abonos/${abono.abono.id}/anular`)
+        .set('Authorization', como(dueno))
+        .send({ motivo: 'Otra vez' })
+        .expect(409);
+      expect(otraVez.body).toMatchObject({ code: 'ABONO_YA_ANULADO' });
+      // Otro negocio no lo encuentra.
+      await http()
+        .post(`/api/fiado/abonos/${abono.abono.id}/anular`)
+        .set('Authorization', como(otro))
+        .send({ motivo: 'Ajeno' })
+        .expect(404);
     });
 
     it('acepta teléfonos extranjeros con el código del país', async () => {

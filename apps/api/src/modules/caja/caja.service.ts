@@ -68,7 +68,7 @@ async function calcularResumen(
     }),
     db.abono.groupBy({
       by: ['metodoPago'],
-      where: deLaCaja,
+      where: { ...deLaCaja, anuladoEn: null },
       _count: { _all: true },
       _sum: { monto: true },
     }),
