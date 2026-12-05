@@ -106,6 +106,11 @@ export const crearVentaSchema = z
       descuentoPorcentaje: descuentoPorcentajeSchema.optional(),
       /** Cliente: obligatorio con FIADO. */
       clienteId: z.string().trim().min(1).max(40).nullable().optional(),
+      /**
+       * Quién atendió. Obligatorio si el negocio tiene vendedores activos (lo exige el backend:
+       * 400 `VENDEDOR_REQUERIDO`).
+       */
+      vendedorId: z.string().trim().min(1).max(40).nullable().optional(),
     },
     { error: 'Hay un campo que no se puede usar aquí.' },
   )
@@ -270,6 +275,8 @@ export interface VentaDatos {
   motivoAnulacion: string | null;
   usuario: { id: string; nombre: string };
   cliente: { id: string; nombre: string } | null;
+  /** Quién atendió (`null` en ventas sin vendedor). */
+  vendedor: { id: string; nombre: string } | null;
   items: VentaItemDatos[];
 }
 

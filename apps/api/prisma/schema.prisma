@@ -55,6 +55,23 @@ model Negocio {
   abonos       Abono[]
   sesionesCaja SesionCaja[]
   auditorias   Auditoria[]
+  vendedores   Vendedor[]
+}
+
+/// Quien atiende en la tienda (no es una cuenta: no entra a Cuadre). Nunca se borra, se desactiva.
+model Vendedor {
+  id          String   @id @default(cuid())
+  negocioId   String
+  nombre      String
+  /// Comisión en centésimas de punto (500 = 5 %) sobre el total de cada venta.
+  comisionPct Int      @default(0)
+  activo      Boolean  @default(true)
+  creadoEn    DateTime @default(now())
+
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+  ventas  Venta[]
+
+  @@index([negocioId])
 }
 
 model Usuario {
@@ -144,10 +161,14 @@ model Venta {
   estado          EstadoVenta @default(COMPLETADA)
   motivoAnulacion String?
   creadaEn        DateTime    @default(now())
+  vendedorId      String?
+  /// Comisión del vendedor por esta venta, en centavos (con el porcentaje que tenía al vender).
+  comision        Int         @default(0)
 
   negocio    Negocio     @relation(fields: [negocioId], references: [id])
   usuario    Usuario     @relation(fields: [usuarioId], references: [id])
   cliente    Cliente?    @relation(fields: [clienteId], references: [id])
+  vendedor   Vendedor?   @relation(fields: [vendedorId], references: [id])
   sesionCaja SesionCaja? @relation(fields: [sesionCajaId], references: [id])
   items      VentaItem[]
   pagos      VentaPago[]
@@ -155,6 +176,7 @@ model Venta {
   @@unique([negocioId, numero])
   @@index([negocioId, creadaEn])
   @@index([negocioId, clienteId])
+  @@index([negocioId, vendedorId])
   @@index([sesionCajaId])
 }
 

@@ -60,6 +60,8 @@ class VentaBaseDto implements Omit<VentaDatos, 'items'> {
   @ApiProperty({ type: String, nullable: true }) motivoAnulacion: string | null;
   @ApiProperty({ type: RefDto }) usuario: RefDto;
   @ApiProperty({ type: RefDto, nullable: true }) cliente: RefDto | null;
+  @ApiProperty({ type: RefDto, nullable: true, description: 'Quién atendió' })
+  vendedor: RefDto | null;
 }
 
 export class VentaDto extends VentaBaseDto implements VentaDatos {

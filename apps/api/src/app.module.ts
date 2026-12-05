@@ -12,6 +12,7 @@ import { FiadoModule } from './modules/fiado/fiado.module';
 import { GastosModule } from './modules/gastos/gastos.module';
 import { ReportesModule } from './modules/reportes/reportes.module';
 import { UsuariosModule } from './modules/usuarios/usuarios.module';
+import { VendedoresModule } from './modules/vendedores/vendedores.module';
 import { VentasModule } from './modules/ventas/ventas.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -24,6 +25,7 @@ import { PrismaModule } from './prisma/prisma.module';
     HealthModule,
     NegociosModule,
     UsuariosModule,
+    VendedoresModule,
     CategoriasModule,
     ProductosModule,
     VentasModule,

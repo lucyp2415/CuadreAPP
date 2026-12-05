@@ -7,7 +7,9 @@ import {
   type ProductosTopQuery,
   type RangoReporte,
   rangoUtcDeDias,
+  type ReporteVendedores,
   type ResumenReporte,
+  type VentasDeVendedor,
   type VentasPorDia,
 } from '@cuadre/shared';
 import type { UsuarioToken } from '../../common/auth/usuario-token';
@@ -124,6 +126,69 @@ export class ReportesService {
         cantidad: Number(f.cantidad),
         total: Number(f.total),
       })),
+    };
+  }
+
+  /**
+   * Lo vendido por cada vendedor y su comisión (ventas completadas del rango). La comisión es la
+   * suma de lo guardado en cada venta, con el porcentaje que tenía al vender. Salen todos los
+   * vendedores activos (aunque no hayan vendido), los inactivos con ventas en el rango, y una
+   * fila "Sin vendedor" si hubo ventas sin elegir quién atendió.
+   */
+  async vendedores(negocioId: string, { desde, hasta }: RangoReporte): Promise<ReporteVendedores> {
+    const { inicio, fin } = rangoUtcDeDias(desde, hasta);
+    const [grupos, vendedores] = await Promise.all([
+      this.prisma.venta.groupBy({
+        by: ['vendedorId'],
+        where: { negocioId, estado: 'COMPLETADA', creadaEn: { gte: inicio, lt: fin } },
+        _count: { _all: true },
+        _sum: { total: true, comision: true },
+      }),
+      this.prisma.vendedor.findMany({
+        where: { negocioId },
+        select: { id: true, nombre: true, comisionPct: true, activo: true },
+        orderBy: { nombre: 'asc' },
+      }),
+    ]);
+    const deVendedor = new Map(grupos.map((g) => [g.vendedorId, g]));
+    const fila = (
+      g: (typeof grupos)[number] | undefined,
+    ): Pick<VentasDeVendedor, 'cantidadVentas' | 'totalVendido' | 'comision'> => ({
+      cantidadVentas: g?._count._all ?? 0,
+      totalVendido: g?._sum.total ?? 0,
+      comision: g?._sum.comision ?? 0,
+    });
+
+    const filas: VentasDeVendedor[] = vendedores
+      .filter((v) => v.activo || deVendedor.has(v.id))
+      .map((v) => ({
+        vendedorId: v.id,
+        nombre: v.nombre,
+        comisionPct: v.comisionPct,
+        activo: v.activo,
+        ...fila(deVendedor.get(v.id)),
+      }))
+      .sort((a, b) => b.totalVendido - a.totalVendido || a.nombre.localeCompare(b.nombre, 'es'));
+    const sinVendedor = deVendedor.get(null);
+    if (sinVendedor) {
+      filas.push({
+        vendedorId: null,
+        nombre: 'Sin vendedor',
+        comisionPct: null,
+        activo: true,
+        ...fila(sinVendedor),
+      });
+    }
+
+    return {
+      desde,
+      hasta,
+      vendedores: filas,
+      totales: {
+        cantidadVentas: filas.reduce((s, f) => s + f.cantidadVentas, 0),
+        totalVendido: filas.reduce((s, f) => s + f.totalVendido, 0),
+        comision: filas.reduce((s, f) => s + f.comision, 0),
+      },
     };
   }
 

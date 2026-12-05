@@ -1,6 +1,7 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   type AnularVenta,
+  calcularComision,
   calcularVenta,
   type CrearVenta,
   formatRD,
@@ -39,6 +40,7 @@ const VENTA_SELECT = {
   motivoAnulacion: true,
   usuario: { select: { id: true, nombre: true } },
   cliente: { select: { id: true, nombre: true } },
+  vendedor: { select: { id: true, nombre: true } },
 } as const;
 
 const VENTA_DETALLE_SELECT = {
@@ -123,6 +125,7 @@ export class VentasService {
 
       const pago = this.calcularPago(datos, totales.total);
       const clienteId = await this.validarCliente(tx, negocioId, datos.clienteId);
+      const vendedor = await this.validarVendedor(tx, negocioId, datos.vendedorId);
 
       const ultima = await tx.venta.aggregate({ where: { negocioId }, _max: { numero: true } });
 
@@ -131,6 +134,8 @@ export class VentasService {
           negocioId,
           usuarioId,
           clienteId,
+          vendedorId: vendedor?.id ?? null,
+          comision: vendedor ? calcularComision(totales.total, vendedor.comisionPct) : 0,
           sesionCajaId: cajaId,
           numero: (ultima._max.numero ?? 0) + 1,
           metodoPago: datos.metodoPago,
@@ -375,6 +380,48 @@ export class VentasService {
     }
     return { recibido, devuelta: recibido - efectivo, partes };
   }
+
+  /**
+   * Quién atendió. Si el negocio tiene vendedores activos, elegir uno es obligatorio
+   * (400 `VENDEDOR_REQUERIDO`). Devuelve su porcentaje para guardar la comisión de la venta.
+   */
+  private async validarVendedor(
+    tx: Tx,
+    negocioId: string,
+    vendedorId: string | null | undefined,
+  ): Promise<{ id: string; comisionPct: number } | null> {
+    if (!vendedorId) {
+      const activos = await tx.vendedor.count({ where: { negocioId, activo: true } });
+      if (activos > 0) {
+        throw new AppException(
+          HttpStatus.BAD_REQUEST,
+          'VENDEDOR_REQUERIDO',
+          'Elige quién atendió esta venta.',
+        );
+      }
+      return null;
+    }
+    const vendedor = await tx.vendedor.findFirst({
+      where: { id: vendedorId, negocioId },
+      select: { id: true, nombre: true, comisionPct: true, activo: true },
+    });
+    if (!vendedor) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        'VENDEDOR_NO_ENCONTRADO',
+        'Ese vendedor no existe en tu negocio.',
+      );
+    }
+    if (!vendedor.activo) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        'VENDEDOR_INACTIVO',
+        `${vendedor.nombre} está desactivado. Elige otro vendedor.`,
+      );
+    }
+    return { id: vendedor.id, comisionPct: vendedor.comisionPct };
+  }
+
   private async validarCliente(
     tx: Tx,
     negocioId: string,

@@ -10,12 +10,14 @@ import {
   type ProductoTop,
   type RangoReporte,
   rangoReporteSchema,
+  type ReporteVendedores,
   type ResumenReporte,
   type VentasPorDia,
+  type VentasDeVendedor,
   type VentasPorMetodo,
 } from '@cuadre/shared';
 import type { UsuarioToken } from '../../common/auth/usuario-token';
-import { NegocioActual, UsuarioActual } from '../../common/decorators/auth.decorators';
+import { NegocioActual, Roles, UsuarioActual } from '../../common/decorators/auth.decorators';
 import { ZodValidationPipe } from '../../common/pipes/zod-validation.pipe';
 import { ReportesService } from './reportes.service';
 
@@ -73,6 +75,31 @@ class VentasPorDiaDto implements VentasPorDia {
   @ApiProperty({ type: [DiaDto] }) dias: DiaDto[];
 }
 
+class VentasDeVendedorDto implements VentasDeVendedor {
+  @ApiProperty({ type: String, nullable: true, description: 'null: ventas sin vendedor' })
+  vendedorId: string | null;
+  @ApiProperty({ example: 'María Gómez' }) nombre: string;
+  @ApiProperty({ type: Number, nullable: true, description: 'Porcentaje actual en centésimas' })
+  comisionPct: number | null;
+  @ApiProperty() activo: boolean;
+  @ApiProperty() cantidadVentas: number;
+  @ApiProperty({ description: 'Centavos' }) totalVendido: number;
+  @ApiProperty({ description: 'Centavos, con el porcentaje de cada venta' }) comision: number;
+}
+
+class TotalesVendedoresDto {
+  @ApiProperty() cantidadVentas: number;
+  @ApiProperty({ description: 'Centavos' }) totalVendido: number;
+  @ApiProperty({ description: 'Centavos' }) comision: number;
+}
+
+class ReporteVendedoresDto implements ReporteVendedores {
+  @ApiProperty({ example: '2026-12-01' }) desde: string;
+  @ApiProperty({ example: '2026-12-31' }) hasta: string;
+  @ApiProperty({ type: [VentasDeVendedorDto] }) vendedores: VentasDeVendedorDto[];
+  @ApiProperty({ type: TotalesVendedoresDto }) totales: TotalesVendedoresDto;
+}
+
 @ApiTags('Reportes')
 @ApiBearerAuth()
 @Controller('reportes')
@@ -110,5 +137,19 @@ export class ReportesController {
     @Query(new ZodValidationPipe(rangoReporteSchema)) query: RangoReporte,
   ): Promise<VentasPorDia> {
     return this.reportes.ventasPorDia(negocioId, query);
+  }
+
+  @Get('vendedores')
+  @Roles('DUENO')
+  @ApiOperation({
+    summary: 'Ventas y comisión de cada vendedor en el rango (solo el dueño)',
+    description: 'Solo ventas completadas. La comisión usa el porcentaje que había al vender.',
+  })
+  @ApiOkResponse({ type: ReporteVendedoresDto })
+  vendedores(
+    @NegocioActual() negocioId: string,
+    @Query(new ZodValidationPipe(rangoReporteSchema)) query: RangoReporte,
+  ): Promise<ReporteVendedores> {
+    return this.reportes.vendedores(negocioId, query);
   }
 }

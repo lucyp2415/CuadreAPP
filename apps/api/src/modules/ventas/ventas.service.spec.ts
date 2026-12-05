@@ -37,6 +37,13 @@ function crear({ permitirSinStock = true, incluyeItbis = true, cajaAbierta = tru
       ),
     },
     cliente: { findFirst: jest.fn().mockResolvedValue({ nombre: 'Rosa', activo: true }) },
+    // Sin vendedores activos por defecto: elegir quién atendió no hace falta.
+    vendedor: {
+      count: jest.fn().mockResolvedValue(0),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'ven-1', nombre: 'María', comisionPct: 500, activo: true }),
+    },
   };
   const prisma = {
     $transaction: jest.fn((fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
@@ -222,6 +229,65 @@ describe('VentasService.crear', () => {
       expect(data).toMatchObject({
         pagos: { create: [{ metodo: 'TARJETA', monto: 11800, negocioId: 'neg-1' }] },
       });
+    });
+  });
+
+  describe('vendedor', () => {
+    it('guarda quién atendió y su comisión sobre el total (con ITBIS)', async () => {
+      const { service, tx } = crear();
+      await service.crear(CAJERO, {
+        items: [{ productoId: 'p1', cantidad: 2 }],
+        metodoPago: 'TARJETA',
+        vendedorId: 'ven-1',
+      });
+      const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
+      // 5 % de 118.00 = 5.90
+      expect(data).toMatchObject({ total: 11800, vendedorId: 'ven-1', comision: 590 });
+      expect(tx.vendedor.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'ven-1', negocioId: 'neg-1' } }),
+      );
+    });
+
+    it('sin vendedores en el negocio la venta va sin vendedor ni comisión', async () => {
+      const { service, tx } = crear();
+      await service.crear(CAJERO, {
+        items: [{ productoId: 'p1', cantidad: 1 }],
+        metodoPago: 'TARJETA',
+      });
+      const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
+      expect(data).toMatchObject({ vendedorId: null, comision: 0 });
+    });
+
+    it('con vendedores activos exige elegir quién atendió', async () => {
+      const { service, tx } = crear();
+      tx.vendedor.count.mockResolvedValue(2);
+      const codigo = await codigoDe(
+        service.crear(CAJERO, {
+          items: [{ productoId: 'p1', cantidad: 1 }],
+          metodoPago: 'TARJETA',
+        }),
+      );
+      expect(codigo).toBe('VENDEDOR_REQUERIDO');
+      expect(tx.venta.create).not.toHaveBeenCalled();
+    });
+
+    it('rechaza un vendedor de otro negocio o desactivado', async () => {
+      const { service, tx } = crear();
+      tx.vendedor.findFirst.mockResolvedValueOnce(null);
+      const venta = { items: [{ productoId: 'p1', cantidad: 1 }], metodoPago: 'TARJETA' as const };
+      expect(await codigoDe(service.crear(CAJERO, { ...venta, vendedorId: 'ajeno' }))).toBe(
+        'VENDEDOR_NO_ENCONTRADO',
+      );
+      tx.vendedor.findFirst.mockResolvedValueOnce({
+        id: 'ven-2',
+        nombre: 'Ana',
+        comisionPct: 300,
+        activo: false,
+      });
+      expect(await codigoDe(service.crear(CAJERO, { ...venta, vendedorId: 'ven-2' }))).toBe(
+        'VENDEDOR_INACTIVO',
+      );
+      expect(tx.venta.create).not.toHaveBeenCalled();
     });
   });
 });
