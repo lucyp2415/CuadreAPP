@@ -5,6 +5,8 @@ import { BienvenidaPage } from '../features/auth/BienvenidaPage';
 import { RaizSesion, RequiereSesion, SoloDueno, SoloSinSesion } from '../features/auth/guardias';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegistroPage } from '../features/auth/RegistroPage';
+import { CajaPage } from '../features/caja/CajaPage';
+import { HistorialCajaPage } from '../features/caja/HistorialCajaPage';
 import { ClientePage } from '../features/clientes/ClientePage';
 import { ClientesPage } from '../features/clientes/ClientesPage';
 import { GastoPage } from '../features/gastos/GastoPage';
@@ -49,6 +51,8 @@ export const rutas: RouteObject[] = [
               { path: '/movimientos', element: <MovimientosPage /> },
               { path: '/gastos/nuevo', element: <NuevoGastoPage /> },
               { path: '/gastos/:id', element: <GastoPage /> },
+              { path: '/caja', element: <CajaPage /> },
+              { path: '/caja/historial', element: <HistorialCajaPage /> },
               { path: '/clientes', element: <ClientesPage /> },
               { path: '/clientes/:id', element: <ClientePage /> },
               { path: '/inventario', element: <InventarioPage /> },
