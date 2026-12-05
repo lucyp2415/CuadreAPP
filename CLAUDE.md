@@ -102,6 +102,14 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Productos más vendidos** excluye venta libre y anuladas; el total es a precio de línea.
 - **Web**: Inicio (balance del día en bloque `night`, tarjetas de ventas y gastos, estado de caja, accesos rápidos y últimos 5 movimientos con `FilaVenta`/`FilaGasto` de `features/ventas/FilasMovimiento.tsx`). `/reportes` con atajos (Hoy, 7 días, 30 días, Este mes) y fechas en la URL, gráfico SVG divergente (ventas arriba con +, gastos abajo con −, leyenda, recuadro al pasar el dedo y tabla por día), métodos de pago y productos. En oscuro, verde y rojo no pasan la prueba de daltonismo: la posición y el signo llevan la identidad.
 
+## Notas técnicas (Fase 7: despliegue)
+
+- Guía paso a paso en [`docs/despliegue.md`](docs/despliegue.md).
+- **Un solo dominio**: `apps/web/server.mjs` (solo módulos de Node) sirve `dist` como SPA y pasa `/api/*` a la api por la red privada (`API_INTERNAL_URL`). Sin `VITE_API_URL` el build de producción llama a `/api` del mismo dominio, la cookie es de primera parte y basta `COOKIE_SAMESITE=lax` (Safari bloquea cookies entre `*.up.railway.app` distintos). `X-Forwarded-For` se reenvía tal cual: la api sigue con `trust proxy = 1`.
+- La api escucha en `HOST` (`0.0.0.0` por defecto; `::` en Railway para la red privada IPv6).
+- Build en Railway con `pnpm install --frozen-lockfile --prod=false`: con `NODE_ENV=production` pnpm omitiría las devDependencies (Nest CLI, Prisma CLI).
+- **Seed de demo** (`apps/api/src/seed/demo.ts` → `pnpm --filter @cuadre/api seed:demo` tras el build): crea "Colmado La Esquina" con 14 días de movimientos **usando los servicios reales** (las cifras cuadran) y luego mueve las fechas. En producción solo corre con `SEED_DEMO=true` + `DEMO_PASSWORD`; si la cuenta existe no hace nada, por eso va en el pre-deploy. En desarrollo la contraseña es `demo-cuadre-2026`.
+
 ## Reglas que no se negocian
 
 - **Dinero en centavos enteros** (`Int`), nunca float. Formato solo en UI: `RD$ 1,250.00`. **El backend recalcula todos los totales** y es la autoridad.
