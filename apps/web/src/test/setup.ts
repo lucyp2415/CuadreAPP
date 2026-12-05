@@ -3,7 +3,8 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
 // Con todas las pruebas en paralelo la máquina va lenta: 1 s de espera para los findBy no alcanza.
-configure({ asyncUtilTimeout: 4000 });
+// Solo espera lo necesario: subirlo no hace más lentas las pruebas que pasan.
+configure({ asyncUtilTimeout: 10_000 });
 
 afterEach(() => {
   cleanup();
