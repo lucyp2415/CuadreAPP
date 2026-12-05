@@ -88,8 +88,19 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Una sola caja abierta**: índice único parcial `SesionCaja_una_abierta_por_negocio` (`WHERE estado = 'ABIERTA'`, en la migración SQL); el P2002 se traduce a 409 `CAJA_YA_ABIERTA`.
 - **Ligar movimientos**: ventas, gastos y abonos usan `cajaAbiertaId(tx, negocioId)` (`modules/caja/caja-abierta.ts`), que lee la caja con `FOR SHARE` dentro de su transacción. `POST /caja/cerrar` la toma con `FOR UPDATE`: un movimiento simultáneo entra antes del cálculo o ya no la encuentra abierta.
 - **Esperado** = inicial + ventas `EFECTIVO` `COMPLETADA` + abonos en efectivo − gastos en efectivo, **solo de lo ligado a esa caja**. Al cerrar se guardan esperado, contado y `diferencia = contado − esperado` (+ sobrante, − faltante); lo que pase después no cambia lo guardado.
-- Dueño y cajero abren, cierran y ven el historial (`GET /caja/historial?limite=&antesDe=`, paginado por `cerradaEn`). Vender sin caja abierta sigue permitido (la venta queda sin caja).
+- Dueño y cajero abren, cierran y ven el historial (`GET /caja/historial?limite=&antesDe=`, paginado por `cerradaEn`). El cajero ve el esperado antes de cerrar (decisión del negocio).
+- **No se vende sin caja abierta**: `POST /ventas` responde 409 `CAJA_CERRADA`; la web muestra `AvisoCajaCerrada` en Vender y Cobro. Gastos y abonos sí se permiten sin caja (quedan sin ligar). En los e2e, `registrar(app, nombre, { conCaja: true })` abre la caja.
+- **Anular abono** (`POST /fiado/abonos/:id/anular`, solo dueño, con motivo): marca `anuladoEn` y audita `ANULAR_ABONO`; el abono anulado sale del saldo y del esperado de la caja.
 - **Web**: `/caja` (abrir con teclado de monto, resumen en vivo cada 30 s, hoja de cierre con diferencia al momento, resultado cuadrada/sobrante/faltante en texto y con signo) y `/caja/historial`; acceso desde Más.
+
+## Notas técnicas (Fase 6: inicio y reportes)
+
+- **`/reportes`** (dueño y cajero): `resumen`, `ventas-por-dia` y `productos-top` con `?desde=&hasta=` (días RD, máximo `MAX_DIAS_REPORTE` = 366).
+- **Balance** = ventas `COMPLETADA` (fiado incluido) − gastos del rango. Las anuladas se informan aparte y no cuentan.
+- **Ganancia estimada** (solo dueño; al cajero le llega `ganancia: null`) = ventas sin ITBIS netas de descuento − costo de lo vendido − gastos. El costo es `VentaItem.costoUnit`, copiado del producto al vender (las ventas anteriores a la migración se rellenaron con el costo de ese momento). Venta libre y productos sin costo cuentan como costo 0 y se informan en `unidadesSinCosto`.
+- **Día RD en SQL**: `to_char(fecha - interval '4 hours', 'YYYY-MM-DD')`; las sumas de `$queryRaw` se castean a `::bigint` y se pasan con `Number()`. `ventasPorDia` rellena los días sin movimientos.
+- **Productos más vendidos** excluye venta libre y anuladas; el total es a precio de línea.
+- **Web**: Inicio (balance del día en bloque `night`, tarjetas de ventas y gastos, estado de caja, accesos rápidos y últimos 5 movimientos con `FilaVenta`/`FilaGasto` de `features/ventas/FilasMovimiento.tsx`). `/reportes` con atajos (Hoy, 7 días, 30 días, Este mes) y fechas en la URL, gráfico SVG divergente (ventas arriba con +, gastos abajo con −, leyenda, recuadro al pasar el dedo y tabla por día), métodos de pago y productos. En oscuro, verde y rojo no pasan la prueba de daltonismo: la posición y el signo llevan la identidad.
 
 ## Reglas que no se negocian
 
