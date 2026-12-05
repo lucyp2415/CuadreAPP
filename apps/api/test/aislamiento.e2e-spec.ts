@@ -1,7 +1,6 @@
 import { JwtService } from '@nestjs/jwt';
 import type { NegocioDatos } from '@cuadre/shared';
 import request from 'supertest';
-import { hashPassword } from '../src/modules/auth/password';
 import { PrismaService } from '../src/prisma/prisma.service';
 import {
   type AppDePrueba,
@@ -103,17 +102,12 @@ describe('Aislamiento entre negocios (e2e)', () => {
     let cajero: { accessToken: string };
 
     beforeAll(async () => {
-      // La gestión de usuarios llega en otra fase: el cajero se crea directo en la BD.
       const email = correoUnico('cajero');
-      await prisma.usuario.create({
-        data: {
-          negocioId: colmado.sesion.negocio.id,
-          nombre: 'Cajero',
-          email,
-          passwordHash: await hashPassword(PASSWORD),
-          rol: 'CAJERO',
-        },
-      });
+      await http()
+        .post('/api/usuarios')
+        .set('Authorization', como(colmado))
+        .send({ nombre: 'Cajero', email, password: PASSWORD, rol: 'CAJERO' })
+        .expect(201);
       const res = await http()
         .post('/api/auth/login')
         .send({ email, password: PASSWORD })

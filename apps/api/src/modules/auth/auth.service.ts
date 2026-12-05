@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import type { Login, Registro, SesionRespuesta, Yo } from '@cuadre/shared';
 import type { AccessTokenPayload, UsuarioToken } from '../../common/auth/usuario-token';
 import { AppException } from '../../common/errors/app.exception';
+import { esViolacionUnica } from '../../common/errors/prisma-errores';
 import { PrismaService } from '../../prisma/prisma.service';
 import { NEGOCIO_SELECT } from '../negocios/negocio.select';
 import { LimiteIntentosService } from './limite-intentos.service';
@@ -170,8 +171,4 @@ function aYo(usuario: {
 }): Yo {
   const { id, nombre, email, rol, negocio } = usuario;
   return { usuario: { id, nombre, email, rol }, negocio };
-}
-
-function esViolacionUnica(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'P2002';
 }

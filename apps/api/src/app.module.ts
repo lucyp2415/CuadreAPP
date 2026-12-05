@@ -2,8 +2,11 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env';
 import { AuthModule } from './modules/auth/auth.module';
+import { CategoriasModule } from './modules/categorias/categorias.module';
 import { HealthModule } from './modules/health/health.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
+import { ProductosModule } from './modules/productos/productos.module';
+import { UsuariosModule } from './modules/usuarios/usuarios.module';
 import { PrismaModule } from './prisma/prisma.module';
 
 @Module({
@@ -14,6 +17,9 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     HealthModule,
     NegociosModule,
+    UsuariosModule,
+    CategoriasModule,
+    ProductosModule,
   ],
 })
 export class AppModule {}
