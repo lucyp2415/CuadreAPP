@@ -40,9 +40,7 @@ function crear({ permitirSinStock = true, incluyeItbis = true, cajaAbierta = tru
     // Sin vendedores activos por defecto: elegir quién atendió no hace falta.
     vendedor: {
       count: jest.fn().mockResolvedValue(0),
-      findFirst: jest
-        .fn()
-        .mockResolvedValue({ id: 'ven-1', nombre: 'María', comisionPct: 500, activo: true }),
+      findFirst: jest.fn().mockResolvedValue({ id: 'ven-1', nombre: 'María', activo: true }),
     },
   };
   const prisma = {
@@ -260,7 +258,7 @@ describe('VentasService.crear', () => {
   });
 
   describe('vendedor', () => {
-    it('guarda quién atendió y su comisión sobre el total (con ITBIS)', async () => {
+    it('guarda quién atendió (la comisión sale de los rangos en el reporte)', async () => {
       const { service, tx } = crear();
       await service.crear(CAJERO, {
         items: [{ productoId: 'p1', cantidad: 2 }],
@@ -268,8 +266,8 @@ describe('VentasService.crear', () => {
         vendedorId: 'ven-1',
       });
       const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
-      // 5 % de 118.00 = 5.90
-      expect(data).toMatchObject({ total: 11800, vendedorId: 'ven-1', comision: 590 });
+      expect(data).toMatchObject({ total: 11800, vendedorId: 'ven-1' });
+      expect(data).not.toHaveProperty('comision');
       expect(tx.vendedor.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'ven-1', negocioId: 'neg-1' } }),
       );
@@ -282,7 +280,7 @@ describe('VentasService.crear', () => {
         metodoPago: 'TARJETA',
       });
       const [[{ data }]] = tx.venta.create.mock.calls as [[{ data: Record<string, unknown> }]];
-      expect(data).toMatchObject({ vendedorId: null, comision: 0 });
+      expect(data).toMatchObject({ vendedorId: null });
     });
 
     it('con vendedores activos exige elegir quién atendió', async () => {
@@ -308,7 +306,6 @@ describe('VentasService.crear', () => {
       tx.vendedor.findFirst.mockResolvedValueOnce({
         id: 'ven-2',
         nombre: 'Ana',
-        comisionPct: 300,
         activo: false,
       });
       expect(await codigoDe(service.crear(CAJERO, { ...venta, vendedorId: 'ven-2' }))).toBe(

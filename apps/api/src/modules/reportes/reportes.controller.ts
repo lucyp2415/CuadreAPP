@@ -79,7 +79,11 @@ class VentasDeVendedorDto implements VentasDeVendedor {
   @ApiProperty({ type: String, nullable: true, description: 'null: ventas sin vendedor' })
   vendedorId: string | null;
   @ApiProperty({ example: 'María Gómez' }) nombre: string;
-  @ApiProperty({ type: Number, nullable: true, description: 'Porcentaje actual en centésimas' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Porcentaje del rango alcanzado, en centésimas (null sin rangos)',
+  })
   comisionPct: number | null;
   @ApiProperty() activo: boolean;
   @ApiProperty() cantidadVentas: number;
@@ -102,11 +106,11 @@ class ReporteVendedoresDto implements ReporteVendedores {
   @ApiProperty({ example: '2026-12-01' }) desde: string;
   @ApiProperty({ example: '2026-12-31' }) hasta: string;
   @ApiProperty({
-    enum: ['RANGOS', 'FIJO'],
+    enum: ['RANGOS', 'SIN_RANGOS'],
     description:
-      'RANGOS: % del rango alcanzado en el período sobre todo lo vendido. FIJO: % de cada vendedor.',
+      'RANGOS: % del rango alcanzado en el período sobre todo lo vendido. SIN_RANGOS: comisión 0.',
   })
-  modo: 'RANGOS' | 'FIJO';
+  modo: 'RANGOS' | 'SIN_RANGOS';
   @ApiProperty({ type: [RangoComisionReporteDto] }) rangos: RangoComisionReporteDto[];
   @ApiProperty({ type: [VentasDeVendedorDto] }) vendedores: VentasDeVendedorDto[];
   @ApiProperty({ type: TotalesVendedoresDto }) totales: TotalesVendedoresDto;

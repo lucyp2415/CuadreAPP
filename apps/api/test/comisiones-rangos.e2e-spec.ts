@@ -5,7 +5,7 @@ import { type AppDePrueba, type Cuenta, crearApp, registrar } from './helpers';
 
 /**
  * Comisión por rangos: una tabla igual para todos; el total vendido en el período escoge el % y
- * ese % se aplica a todo lo vendido. Sin rangos, cada vendedor usa su % fijo.
+ * ese % se aplica a todo lo vendido. Sin rangos no hay comisión.
  */
 describe('Comisión por rangos (e2e)', () => {
   let app: AppDePrueba;
@@ -36,7 +36,7 @@ describe('Comisión por rangos (e2e)', () => {
         await http()
           .post('/api/vendedores')
           .set('Authorization', como(dueno))
-          .send({ nombre, comisionPorcentaje: 10 })
+          .send({ nombre })
           .expect(201)
       ).body as Vendedor;
     ana = await crearVendedor('Ana');
@@ -56,13 +56,14 @@ describe('Comisión por rangos (e2e)', () => {
     await app.close();
   });
 
-  it('sin rangos usa el % fijo de cada vendedor', async () => {
+  it('sin rangos no hay comisión (pero sí lo vendido)', async () => {
     const r = await reporte();
-    expect(r.modo).toBe('FIJO');
+    expect(r.modo).toBe('SIN_RANGOS');
     expect(r.rangos).toEqual([]);
     expect(r.vendedores.find((v) => v.vendedorId === ana.id)).toMatchObject({
-      comisionPct: 1000,
-      comision: 6_000_00,
+      totalVendido: 60_000_00,
+      comisionPct: null,
+      comision: 0,
     });
   });
 
@@ -100,12 +101,12 @@ describe('Comisión por rangos (e2e)', () => {
     expect(ajena).toEqual([]);
   });
 
-  it('rechaza rangos repetidos y una lista vacía vuelve al % fijo', async () => {
+  it('rechaza rangos repetidos y una lista vacía quita los rangos', async () => {
     await guardar(dueno, [
       { desde: 0, comisionPorcentaje: 2 },
       { desde: 0, comisionPorcentaje: 3 },
     ]).expect(400);
     await guardar(dueno, []).expect(200);
-    expect((await reporte()).modo).toBe('FIJO');
+    expect((await reporte()).modo).toBe('SIN_RANGOS');
   });
 });

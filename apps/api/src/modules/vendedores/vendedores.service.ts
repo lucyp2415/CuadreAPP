@@ -11,7 +11,14 @@ import type { UsuarioToken } from '../../common/auth/usuario-token';
 import { AppException } from '../../common/errors/app.exception';
 import { PrismaService } from '../../prisma/prisma.service';
 
-const VENDEDOR_SELECT = { id: true, nombre: true, comisionPct: true, activo: true } as const;
+const VENDEDOR_SELECT = {
+  id: true,
+  nombre: true,
+  cedula: true,
+  telefono: true,
+  direccion: true,
+  activo: true,
+} as const;
 
 export const vendedorNoEncontrado = () =>
   new AppException(
@@ -21,8 +28,8 @@ export const vendedorNoEncontrado = () =>
   );
 
 /**
- * Vendedores del negocio: nombres con su porcentaje de comisión. El dueño los maneja; el cajero
- * solo ve los activos (para elegir quién atendió) y sin el porcentaje.
+ * Vendedores del negocio: nombre y datos personales (cédula, teléfono, dirección). El dueño los
+ * maneja; el cajero solo ve los activos (para elegir quién atendió) y sin datos personales.
  */
 @Injectable()
 export class VendedoresService {
@@ -35,27 +42,23 @@ export class VendedoresService {
       select: VENDEDOR_SELECT,
       orderBy: [{ activo: 'desc' }, { nombre: 'asc' }],
     });
-    return esDueno ? filas : filas.map((v) => ({ ...v, comisionPct: null }));
+    // El cajero solo necesita el nombre para elegir quién atendió: sin datos personales.
+    return esDueno
+      ? filas
+      : filas.map((v) => ({ ...v, cedula: null, telefono: null, direccion: null }));
   }
 
-  crear(negocioId: string, { nombre, comisionPorcentaje }: CrearVendedor): Promise<Vendedor> {
+  crear(negocioId: string, datos: CrearVendedor): Promise<Vendedor> {
     return this.prisma.vendedor.create({
-      data: { negocioId, nombre, comisionPct: porcentajeACentesimas(comisionPorcentaje) },
+      data: { negocioId, ...datos },
       select: VENDEDOR_SELECT,
     });
   }
 
-  /** El porcentaje nuevo vale para las ventas de ahí en adelante; las anteriores no cambian. */
   async actualizar(negocioId: string, id: string, datos: ActualizarVendedor): Promise<Vendedor> {
-    const { comisionPorcentaje, ...resto } = datos;
     const { count } = await this.prisma.vendedor.updateMany({
       where: { id, negocioId },
-      data: {
-        ...resto,
-        ...(comisionPorcentaje === undefined
-          ? {}
-          : { comisionPct: porcentajeACentesimas(comisionPorcentaje) }),
-      },
+      data: datos,
     });
     if (count === 0) throw vendedorNoEncontrado();
     return this.prisma.vendedor.findFirstOrThrow({

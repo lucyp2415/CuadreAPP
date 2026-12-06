@@ -61,30 +61,55 @@ describe('Vendedores (e2e)', () => {
     expect(venta.vendedor).toBeNull();
   });
 
-  it('el dueño agrega vendedores, se eligen al vender y el reporte calcula la comisión', async () => {
-    const crear = (nombre: string, comisionPorcentaje: number) =>
+  it('el dueño registra vendedores con su ficha, se eligen al vender y salen en el reporte', async () => {
+    const crear = (datos: Record<string, unknown>) =>
       http()
         .post('/api/vendedores')
         .set('Authorization', como(dueno))
-        .send({ nombre, comisionPorcentaje })
+        .send(datos)
         .expect(201)
         .then((r) => r.body as Vendedor);
-    const maria = await crear('María', 5);
-    const ana = await crear('Ana', 2.5);
-    expect(maria).toMatchObject({ nombre: 'María', comisionPct: 500, activo: true });
+    const maria = await crear({
+      nombre: 'María',
+      cedula: '001-1234567-8',
+      telefono: '(809) 555-0123',
+      direccion: 'Calle Duarte #12',
+    });
+    const ana = await crear({ nombre: 'Ana' });
+    expect(maria).toMatchObject({
+      nombre: 'María',
+      cedula: '00112345678',
+      telefono: '8095550123',
+      direccion: 'Calle Duarte #12',
+      activo: true,
+    });
+    expect(ana).toMatchObject({ cedula: null, telefono: null, direccion: null });
 
-    // El cajero no agrega vendedores y los ve sin el porcentaje.
+    // Cédula mal escrita o el % de antes: 400.
+    const mala = await http()
+      .post('/api/vendedores')
+      .set('Authorization', como(dueno))
+      .send({ nombre: 'Luisa', cedula: '123' })
+      .expect(400);
+    expect(mala.body).toMatchObject({ message: 'La cédula lleva 11 dígitos, como 001-1234567-8.' });
+    await http()
+      .post('/api/vendedores')
+      .set('Authorization', como(dueno))
+      .send({ nombre: 'Luisa', comisionPorcentaje: 5 })
+      .expect(400);
+
+    // El cajero no agrega vendedores y los ve sin datos personales.
     await http()
       .post('/api/vendedores')
       .set('Authorization', como(cajero))
-      .send({ nombre: 'Yo', comisionPorcentaje: 50 })
+      .send({ nombre: 'Yo' })
       .expect(403);
     const vistaCajero = (
       await http().get('/api/vendedores').set('Authorization', como(cajero)).expect(200)
     ).body as Vendedor[];
-    expect(vistaCajero.map((v) => [v.nombre, v.comisionPct])).toEqual([
-      ['Ana', null],
-      ['María', null],
+    expect(vistaCajero.map((v) => [v.nombre, v.cedula, v.telefono, v.direccion])).toEqual([
+      ['Ana', null, null, null],
+      ['María', null, null, null],
     ]);
 
     // Ya hay vendedores: elegir quién atendió es obligatorio.
@@ -98,7 +123,7 @@ describe('Vendedores (e2e)', () => {
       await http()
         .post('/api/vendedores')
         .set('Authorization', como(otro))
-        .send({ nombre: 'Ajeno', comisionPorcentaje: 10 })
+        .send({ nombre: 'Ajeno' })
         .expect(201)
     ).body as Vendedor;
     await vender(cajero, {
@@ -107,7 +132,7 @@ describe('Vendedores (e2e)', () => {
       vendedorId: ajeno.id,
     }).expect(404);
 
-    // María: 1,180 (con ITBIS 18 %) + 500 combinada → 1,680 al 5 % = 84.00.
+    // María: 1,180 (con ITBIS 18 %) + 500 combinada = 1,680.
     const v1 = (
       await vender(cajero, {
         items: [{ precioUnit: 118000, itbis: 18 }],
@@ -125,7 +150,7 @@ describe('Vendedores (e2e)', () => {
       ],
       vendedorId: maria.id,
     }).expect(201);
-    // Ana: 333.33 al 2.5 % = 8.33 (redondeado al centavo). Luego se anula otra de Ana: no cuenta.
+    // Ana: 333.33. Luego se anula otra de Ana: no cuenta.
     await vender(cajero, {
       items: [{ precioUnit: 33333 }],
       metodoPago: 'EFECTIVO',
@@ -144,32 +169,27 @@ describe('Vendedores (e2e)', () => {
       .send({ motivo: 'Prueba' })
       .expect(200);
 
-    // Subirle la comisión a María no cambia lo ya vendido.
-    await http()
-      .patch(`/api/vendedores/${maria.id}`)
-      .set('Authorization', como(dueno))
-      .send({ comisionPorcentaje: 10 })
-      .expect(200);
-
+    // Sin rangos de comisión: el reporte suma lo vendido, con comisión 0.
     const r = await reporte(dueno);
+    expect(r.modo).toBe('SIN_RANGOS');
     expect(r.vendedores).toEqual([
       {
         vendedorId: maria.id,
         nombre: 'María',
-        comisionPct: 1000,
+        comisionPct: null,
         activo: true,
         cantidadVentas: 2,
         totalVendido: 168000,
-        comision: 8400,
+        comision: 0,
       },
       {
         vendedorId: ana.id,
         nombre: 'Ana',
-        comisionPct: 250,
+        comisionPct: null,
         activo: true,
         cantidadVentas: 1,
         totalVendido: 33333,
-        comision: 833,
+        comision: 0,
       },
       {
         vendedorId: null,
@@ -181,7 +201,7 @@ describe('Vendedores (e2e)', () => {
         comision: 0,
       },
     ]);
-    expect(r.totales).toEqual({ cantidadVentas: 4, totalVendido: 221333, comision: 9233 });
+    expect(r.totales).toEqual({ cantidadVentas: 4, totalVendido: 221333, comision: 0 });
 
     // El reporte de comisiones es solo del dueño; y no mezcla negocios.
     await http()

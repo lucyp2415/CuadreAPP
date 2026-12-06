@@ -1,10 +1,11 @@
 import { z } from 'zod';
 import { dividirRedondeado } from '../money';
-import { textoRequerido } from './comunes';
+import { telefonoSchema } from './clientes';
+import { textoOpcional, textoRequerido } from './comunes';
 
 /**
- * Vendedores: una lista de nombres del negocio (no son cuentas, no entran a Cuadre). Quien cobra
- * elige en cada venta quién atendió. Cada uno tiene su porcentaje de comisión.
+ * Vendedores: una lista de personas del negocio (no son cuentas, no entran a Cuadre). Quien cobra
+ * elige en cada venta quién atendió. La comisión sale de los rangos de comisión del negocio.
  */
 
 /** Porcentaje de comisión: de 0 a 100, con hasta dos decimales (como el descuento). */
@@ -16,12 +17,39 @@ export const comisionPorcentajeSchema = z
     error: 'Usa como máximo dos decimales en la comisión.',
   });
 
-/** `POST /vendedores` (solo el dueño). */
+/** Cédula dominicana: 11 dígitos (acepta guiones y espacios). Se guarda solo con los dígitos. */
+export const MENSAJE_CEDULA = 'La cédula lleva 11 dígitos, como 001-1234567-8.';
+
+export const cedulaSchema = z
+  .string()
+  .trim()
+  .transform((valor, ctx) => {
+    const digitos = valor.replace(/[\s-]/g, '');
+    if (digitos === '') return null;
+    if (!/^\d{11}$/.test(digitos)) {
+      ctx.addIssue({ code: 'custom', message: MENSAJE_CEDULA });
+      return z.NEVER;
+    }
+    return digitos;
+  })
+  .nullable()
+  .optional();
+
+/** `00112345678` → `001-1234567-8`. */
+export function formatCedula(cedula: string): string {
+  return cedula.replace(/^(\d{3})(\d{7})(\d)$/, '$1-$2-$3');
+}
+
+/**
+ * `POST /vendedores` (solo el dueño). Solo el nombre es obligatorio. La comisión no va aquí: sale
+ * de los rangos de comisión del negocio.
+ */
 export const crearVendedorSchema = z.strictObject(
   {
     nombre: textoRequerido('Escribe el nombre.', 80),
-    /** `5` = 5 %, hasta dos decimales. */
-    comisionPorcentaje: comisionPorcentajeSchema,
+    cedula: cedulaSchema,
+    telefono: telefonoSchema,
+    direccion: textoOpcional(200),
   },
   { error: 'Hay un campo que no se puede usar aquí.' },
 );
@@ -32,7 +60,9 @@ export type CrearVendedor = z.output<typeof crearVendedorSchema>;
 export const actualizarVendedorSchema = z.strictObject(
   {
     nombre: textoRequerido('Escribe el nombre.', 80).optional(),
-    comisionPorcentaje: comisionPorcentajeSchema.optional(),
+    cedula: cedulaSchema,
+    telefono: telefonoSchema,
+    direccion: textoOpcional(200),
     activo: z.boolean({ error: 'Indica sí o no.' }).optional(),
   },
   { error: 'Hay un campo que no se puede cambiar aquí.' },
@@ -43,19 +73,14 @@ export type ActualizarVendedor = z.output<typeof actualizarVendedorSchema>;
 export interface Vendedor {
   id: string;
   nombre: string;
-  /**
-   * Comisión en centésimas de punto (`500` = 5 %). `null` para el cajero: solo el dueño ve
-   * las comisiones.
-   */
-  comisionPct: number | null;
+  /** Datos personales: solo los ve el dueño (`null` para el cajero o si no se pusieron). */
+  cedula: string | null;
+  telefono: string | null;
+  direccion: string | null;
   activo: boolean;
 }
 
-/**
- * Comisión de una venta: el porcentaje sobre el total cobrado (con ITBIS si lo lleva),
- * redondeado al centavo. Se calcula y se guarda al vender, así cambiar el porcentaje después no
- * cambia lo ya ganado.
- */
+/** Comisión: el porcentaje sobre lo cobrado (con ITBIS si lo lleva), redondeado al centavo. */
 export function calcularComision(total: number, comisionCentesimas: number): number {
   return dividirRedondeado(total * comisionCentesimas, 10_000);
 }
@@ -90,7 +115,7 @@ const rangoComisionSchema = z.strictObject(
 
 /**
  * `PUT /comisiones/rangos` (solo el dueño): reemplaza la tabla completa. Una lista vacía apaga
- * los rangos y vuelve a la comisión fija de cada vendedor.
+ * los rangos (sin rangos no se calcula comisión).
  */
 export const guardarRangosComisionSchema = z
   .strictObject(
@@ -130,18 +155,15 @@ export interface VentasDeVendedor {
   vendedorId: string | null;
   nombre: string;
   /**
-   * Centésimas de punto. Con rangos: el porcentaje del rango que alcanzó en el período. Sin
-   * rangos: su porcentaje fijo actual. `null` en la fila sin vendedor.
+   * Centésimas de punto: el porcentaje del rango que alcanzó en el período. `null` sin rangos y
+   * en la fila sin vendedor.
    */
   comisionPct: number | null;
   activo: boolean;
   cantidadVentas: number;
   /** Total cobrado de sus ventas completadas, en centavos. */
   totalVendido: number;
-  /**
-   * Con rangos: el porcentaje del rango sobre todo lo vendido en el período. Sin rangos: la suma
-   * de la comisión de cada venta (con el porcentaje que tenía al vender).
-   */
+  /** El porcentaje del rango sobre todo lo vendido en el período; 0 si no hay rangos. */
   comision: number;
 }
 
@@ -149,9 +171,9 @@ export interface VentasDeVendedor {
 export interface ReporteVendedores {
   desde: string;
   hasta: string;
-  /** `RANGOS` si el negocio tiene rangos de comisión; si no, `FIJO` (el % de cada vendedor). */
-  modo: 'RANGOS' | 'FIJO';
-  /** La tabla de rangos usada (vacía en modo `FIJO`), ordenada por "desde". */
+  /** `RANGOS` si el negocio tiene rangos de comisión; si no, `SIN_RANGOS` (comisión 0). */
+  modo: 'RANGOS' | 'SIN_RANGOS';
+  /** La tabla de rangos usada (vacía sin rangos), ordenada por "desde". */
   rangos: RangoComision[];
   vendedores: VentasDeVendedor[];
   totales: { cantidadVentas: number; totalVendido: number; comision: number };

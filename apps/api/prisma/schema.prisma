@@ -64,8 +64,13 @@ model Vendedor {
   id          String   @id @default(cuid())
   negocioId   String
   nombre      String
-  /// Comisión en centésimas de punto (500 = 5 %) sobre el total de cada venta.
+  /// Ya no se usa (2026-12-06): la comisión sale de RangoComision. Se conserva por historial.
   comisionPct Int      @default(0)
+  /// Cédula (11 dígitos, sin guiones).
+  cedula      String?
+  /// Teléfono normalizado como el de los clientes.
+  telefono    String?
+  direccion   String?
   activo      Boolean  @default(true)
   creadoEn    DateTime @default(now())
 

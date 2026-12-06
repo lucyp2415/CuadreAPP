@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   calcularComision,
+  crearVendedorSchema,
+  formatCedula,
   guardarRangosComisionSchema,
+  MENSAJE_CEDULA,
   porcentajePorRangos,
   type RangoComision,
 } from './vendedores';
@@ -29,6 +32,35 @@ describe('porcentajePorRangos', () => {
   it('el % se aplica a todo lo vendido (RD$ 80,000 al 5 % = RD$ 4,000)', () => {
     const vendido = 80_000_00;
     expect(calcularComision(vendido, porcentajePorRangos(vendido, RANGOS))).toBe(4_000_00);
+  });
+});
+
+describe('crearVendedorSchema', () => {
+  it('normaliza cédula y teléfono; los datos personales son opcionales', () => {
+    expect(
+      crearVendedorSchema.parse({
+        nombre: 'María',
+        cedula: '001-1234567-8',
+        telefono: '809 555 0123',
+        direccion: 'Calle Duarte',
+      }),
+    ).toEqual({
+      nombre: 'María',
+      cedula: '00112345678',
+      telefono: '8095550123',
+      direccion: 'Calle Duarte',
+    });
+    expect(crearVendedorSchema.parse({ nombre: 'Ana', cedula: '' }).cedula).toBeNull();
+    expect(formatCedula('00112345678')).toBe('001-1234567-8');
+  });
+
+  it('rechaza una cédula que no tiene 11 dígitos y ya no acepta comisión', () => {
+    expect(
+      crearVendedorSchema.safeParse({ nombre: 'A', cedula: '0011234' }).error?.issues[0]?.message,
+    ).toBe(MENSAJE_CEDULA);
+    expect(crearVendedorSchema.safeParse({ nombre: 'A', comisionPorcentaje: 5 }).success).toBe(
+      false,
+    );
   });
 });
 

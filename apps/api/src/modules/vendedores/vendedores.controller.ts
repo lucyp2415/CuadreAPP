@@ -24,12 +24,21 @@ class VendedorDto implements Vendedor {
   @ApiProperty({ example: 'clx0vendedor000000000000' }) id: string;
   @ApiProperty({ example: 'María Gómez' }) nombre: string;
   @ApiProperty({
-    type: Number,
+    type: String,
     nullable: true,
-    example: 500,
-    description: 'Centésimas de punto (500 = 5 %). null para el cajero.',
+    example: '00112345678',
+    description: 'null para el cajero',
   })
-  comisionPct: number | null;
+  cedula: string | null;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '8095550123',
+    description: 'null para el cajero',
+  })
+  telefono: string | null;
+  @ApiProperty({ type: String, nullable: true, description: 'null para el cajero' })
+  direccion: string | null;
   @ApiProperty({ example: true }) activo: boolean;
 }
 
@@ -42,7 +51,8 @@ export class VendedoresController {
   @Get()
   @ApiOperation({
     summary: 'Vendedores del negocio',
-    description: 'El dueño ve todos con su comisión; el cajero solo los activos, sin comisión.',
+    description:
+      'El dueño ve todos con sus datos; el cajero solo los activos, sin datos personales.',
   })
   @ApiOkResponse({ type: [VendedorDto] })
   listar(@UsuarioActual() actual: UsuarioToken): Promise<Vendedor[]> {
@@ -64,8 +74,7 @@ export class VendedoresController {
   @Patch(':id')
   @Roles('DUENO')
   @ApiOperation({
-    summary: 'Cambiar nombre, comisión o activar/desactivar un vendedor (solo el dueño)',
-    description: 'La comisión nueva vale para las ventas siguientes; las anteriores no cambian.',
+    summary: 'Cambiar los datos o activar/desactivar un vendedor (solo el dueño)',
   })
   @ApiZodBody(actualizarVendedorSchema)
   @ApiOkResponse({ type: VendedorDto })

@@ -1,7 +1,6 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
   type AnularVenta,
-  calcularComision,
   calcularVenta,
   type CrearVenta,
   formatRD,
@@ -149,7 +148,6 @@ export class VentasService {
           usuarioId,
           clienteId,
           vendedorId: vendedor?.id ?? null,
-          comision: vendedor ? calcularComision(totales.total, vendedor.comisionPct) : 0,
           sesionCajaId: cajaId,
           numero: (ultima._max.numero ?? 0) + 1,
           metodoPago: datos.metodoPago,
@@ -409,13 +407,13 @@ export class VentasService {
 
   /**
    * Quién atendió. Si el negocio tiene vendedores activos, elegir uno es obligatorio
-   * (400 `VENDEDOR_REQUERIDO`). Devuelve su porcentaje para guardar la comisión de la venta.
+   * (400 `VENDEDOR_REQUERIDO`). La comisión ya no se guarda por venta: sale de los rangos.
    */
   private async validarVendedor(
     tx: Tx,
     negocioId: string,
     vendedorId: string | null | undefined,
-  ): Promise<{ id: string; comisionPct: number } | null> {
+  ): Promise<{ id: string } | null> {
     if (!vendedorId) {
       const activos = await tx.vendedor.count({ where: { negocioId, activo: true } });
       if (activos > 0) {
@@ -429,7 +427,7 @@ export class VentasService {
     }
     const vendedor = await tx.vendedor.findFirst({
       where: { id: vendedorId, negocioId },
-      select: { id: true, nombre: true, comisionPct: true, activo: true },
+      select: { id: true, nombre: true, activo: true },
     });
     if (!vendedor) {
       throw new AppException(
@@ -445,7 +443,7 @@ export class VentasService {
         `${vendedor.nombre} está desactivado. Elige otro vendedor.`,
       );
     }
-    return { id: vendedor.id, comisionPct: vendedor.comisionPct };
+    return { id: vendedor.id };
   }
 
   private async validarCliente(

@@ -135,9 +135,7 @@ export class ReportesService {
   /**
    * Lo vendido por cada vendedor y su comisión (ventas completadas del rango). Si el negocio tiene
    * rangos de comisión, cada vendedor gana el % del rango que alcanzó con lo vendido en el período,
-   * sobre todo lo vendido. Si no, es la suma de lo guardado en cada venta, con el porcentaje que
-   * tenía al vender. Salen todos los
-   * vendedores activos (aunque no hayan vendido), los inactivos con ventas en el rango, y una
+   * sobre todo lo vendido; sin rangos, la comisión es 0. Salen todos los vendedores activos (aunque no hayan vendido), los inactivos con ventas en el rango, y una
    * fila "Sin vendedor" si hubo ventas sin elegir quién atendió.
    */
   async vendedores(negocioId: string, { desde, hasta }: RangoReporte): Promise<ReporteVendedores> {
@@ -147,11 +145,11 @@ export class ReportesService {
         by: ['vendedorId'],
         where: { negocioId, estado: 'COMPLETADA', creadaEn: { gte: inicio, lt: fin } },
         _count: { _all: true },
-        _sum: { total: true, comision: true },
+        _sum: { total: true },
       }),
       this.prisma.vendedor.findMany({
         where: { negocioId },
-        select: { id: true, nombre: true, comisionPct: true, activo: true },
+        select: { id: true, nombre: true, activo: true },
         orderBy: { nombre: 'asc' },
       }),
       this.prisma.rangoComision.findMany({
@@ -168,7 +166,7 @@ export class ReportesService {
     ): Pick<VentasDeVendedor, 'cantidadVentas' | 'totalVendido' | 'comision'> => ({
       cantidadVentas: g?._count._all ?? 0,
       totalVendido: g?._sum.total ?? 0,
-      comision: g?._sum.comision ?? 0,
+      comision: 0,
     });
 
     const filas: VentasDeVendedor[] = vendedores
@@ -179,7 +177,7 @@ export class ReportesService {
           return {
             vendedorId: v.id,
             nombre: v.nombre,
-            comisionPct: v.comisionPct,
+            comisionPct: null,
             activo: v.activo,
             ...datos,
           };
@@ -203,14 +201,13 @@ export class ReportesService {
         comisionPct: null,
         activo: true,
         ...fila(sinVendedor),
-        comision: 0,
       });
     }
 
     return {
       desde,
       hasta,
-      modo: porRangos ? 'RANGOS' : 'FIJO',
+      modo: porRangos ? 'RANGOS' : 'SIN_RANGOS',
       rangos,
       vendedores: filas,
       totales: {
