@@ -246,7 +246,7 @@ export function InventarioPage() {
         {esDueno && (
           <Link
             to="/inventario/categorias"
-            className="flex h-12 shrink-0 items-center gap-1 rounded-full px-4 text-etiqueta text-brand underline underline-offset-4"
+            className="flex h-12 shrink-0 items-center gap-1 rounded-full px-4 text-etiqueta text-brand-ink underline underline-offset-4"
           >
             <Tags size={18} strokeWidth={1.75} aria-hidden />
             Categorías

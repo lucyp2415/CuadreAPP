@@ -78,7 +78,7 @@ export function RegistroPage() {
       </form>
       <p className="text-center text-cuerpo text-ink-muted">
         ¿Ya tienes cuenta?{' '}
-        <Link to="/entrar" className="font-semibold text-brand underline underline-offset-4">
+        <Link to="/entrar" className="font-semibold text-brand-ink underline underline-offset-4">
           Entra aquí
         </Link>
       </p>

@@ -40,11 +40,11 @@ export function CuadreSimbolo({
 
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className={className} {...a11y}>
-      <rect width="64" height="64" rx="16" fill="#0F7B5F" />
+      <rect width="64" height="64" rx="16" fill="#FF4375" />
       <rect x="16" y="16" width="14" height="14" rx="4" fill="#FFFFFF" />
       <rect x="34" y="16" width="14" height="14" rx="4" fill="#FFFFFF" fillOpacity=".45" />
       <rect x="16" y="34" width="14" height="14" rx="4" fill="#FFFFFF" fillOpacity=".45" />
-      <circle cx="41" cy="41" r="7" fill="#FFB627" />
+      <circle cx="41" cy="41" r="7" fill="#FFB400" />
     </svg>
   );
 }

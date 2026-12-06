@@ -259,20 +259,22 @@ Clara, cercana, confiable, caribeña sin cliché. Tutear, verbo primero, palabra
 
 | Token | Claro | Oscuro | Uso |
 | --- | --- | --- | --- |
-| `surface` | #F7F5EF | #101815 | Fondo de la app |
-| `surface-raised` | #FFFFFF | #18231F | Tarjetas, hojas, ticket |
-| `surface-sunken` | #EFECE3 | #0B110F | Inputs, búsqueda |
-| `line` | #D9D4C6 | #2E3C36 | Bordes 1px |
-| `line-strong` | #8C978F | #5F6E67 | Borde de controles |
-| `ink` | #14211C | #EEF2EE | Texto principal |
-| `ink-muted` | #56625B | #A3B1AA | Texto secundario |
-| `brand` | #0F7B5F | #3CC495 | Acción principal, ingresos |
-| `brand-strong` | #0B6049 | #62D4AC | Hover/presionado |
-| `on-brand` | #FFFFFF | #08291E | Texto sobre brand |
-| `brand-soft` | #DDF1E8 | #143A2D | Fondo "Pagado" |
-| `brand-ink` | #0B5A45 | #8FE3C4 | Texto sobre brand-soft |
-| `mango` | #FFB627 | #FFC34D | Acento: total y botón Cobrar (nunca texto) |
-| `on-mango` | #14211C | #14211C | Texto sobre mango |
+| `surface` | #F7F5EF | #1C1517 | Fondo de la app |
+| `surface-raised` | #FFFFFF | #241C1F | Tarjetas, hojas, ticket |
+| `surface-sunken` | #EFECE3 | #140F11 | Inputs, búsqueda |
+| `line` | #E2D8D0 | #3A2E32 | Bordes 1px |
+| `line-strong` | #8A7A7E | #76666B | Borde de controles |
+| `ink` | #241A1D | #F2EAEC | Texto principal |
+| `ink-muted` | #665A5D | #B3A5A9 | Texto secundario |
+| `brand` | #FF4375 | #FF9ABA | Acción principal (fondo o ícono; como texto usa `brand-ink`) |
+| `brand-strong` | #FF7E01 | #FFB4CB | Hover/presionado |
+| `on-brand` | #241A1D | #2B0712 | Texto sobre brand |
+| `brand-soft` | #FFDBC5 | #4A1F2C | Fondo de seleccionado y avisos |
+| `brand-ink` | #B0144A | #FFC2D4 | Texto sobre brand-soft y enlaces |
+| `positivo` | #0F7B5F | #3CC495 | Ingresos (montos +, ventas en el gráfico) |
+| `positivo-soft` / `positivo-ink` | #DDF1E8 / #0B5A45 | #143A2D / #8FE3C4 | Fondo y texto de "Pagado" |
+| `mango` | #FFB400 | #FFC34D | Acento: total y botón Cobrar (nunca texto) |
+| `on-mango` | #241A1D | #241A1D | Texto sobre mango |
 | `mango-soft` | #FFF0CC | #3A2E12 | Fondo "Fiado" |
 | `mango-ink` | #7A4E00 | #FFD98A | Texto sobre mango-soft |
 | `danger` | #C23B3B | #F07A72 | Gastos, anular |
@@ -280,7 +282,9 @@ Clara, cercana, confiable, caribeña sin cliché. Tutear, verbo primero, palabra
 | `danger-soft` | #FBE3E1 | #3D1A18 | Fondo "Vencido" |
 | `danger-ink` | #9A2626 | #FFB4AD | Texto sobre danger-soft |
 | `info` / `focus` | #2F62C9 | #86A9F2 | Enlaces, anillo de foco |
-| `night` | #14211C | #0B110F | Bloque oscuro de marca |
+| `night` | #241A1D | #140F11 | Bloque oscuro de marca |
+
+Paleta de marca (2026-12-06, pedida por la dueña): #FFB400, #FF7E01, #FF4375, #FF9ABA, #FFDBC5. Los valores de esta tabla mandan sobre el bloque de código de abajo, que quedó como referencia de la estructura.
 
 Reglas: ingreso vs gasto **nunca solo por color** (siempre signo + / − y etiqueta). Mango máximo una vez por pantalla. Cada fondo suave lleva su texto `*-ink`.
 
@@ -344,7 +348,7 @@ Base 4px (escala de Tailwind por defecto). Padding de tarjeta 16px, gap de cuadr
 - Además: Input, MoneyInput con teclado numérico, Sheet (hoja inferior), BottomNav, EmptyState, Toast, Dialog de confirmación.
 
 ### Logo e íconos
-- Símbolo: cuadrado redondeado verde con cuadrícula 2×2; tres casillas blancas (una sólida, dos al 45 %) y la cuarta un círculo mango. Archivos: `cuadre-simbolo.svg`, `cuadre-simbolo-mono.svg`, `cuadre-logo-horizontal.svg`, `cuadre-logo-horizontal-blanco.svg`.
+- Símbolo: cuadrado redondeado rosado (`brand`) con cuadrícula 2×2; tres casillas blancas (una sólida, dos al 45 %) y la cuarta un círculo mango. Archivos: `cuadre-simbolo.svg`, `cuadre-simbolo-mono.svg`, `cuadre-logo-horizontal.svg`, `cuadre-logo-horizontal-blanco.svg`.
 - Íconos de trazo 24px, stroke 1.75, puntas redondeadas, `currentColor`. Se puede usar `lucide-react` con `strokeWidth={1.75}` para lo que no esté en el set propio.
 
 ### Accesibilidad

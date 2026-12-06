@@ -49,7 +49,7 @@ export function LoginPage() {
       </form>
       <p className="text-center text-cuerpo text-ink-muted">
         ¿No tienes cuenta?{' '}
-        <Link to="/registro" className="font-semibold text-brand underline underline-offset-4">
+        <Link to="/registro" className="font-semibold text-brand-ink underline underline-offset-4">
           Crea tu negocio
         </Link>
       </p>

@@ -18,9 +18,9 @@ const require = createRequire(import.meta.url);
 const raiz = dirname(dirname(fileURLToPath(import.meta.url)));
 const publico = join(raiz, 'public');
 
-const BRAND = '#0F7B5F';
-const MANGO = '#FFB627';
-const INK = '#14211C';
+const BRAND = '#FF4375';
+const MANGO = '#FFB400';
+const INK = '#241A1D';
 const BLANCO = '#FFFFFF';
 
 /** Tamaño de la palabra y separación respecto al símbolo (en unidades de la caja de 64). */

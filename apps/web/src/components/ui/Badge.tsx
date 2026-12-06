@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 export type BadgeVariant = 'pagado' | 'fiado' | 'vencido' | 'neutral';
 
 const VARIANTES: Record<BadgeVariant, string> = {
-  pagado: 'bg-brand-soft text-brand-ink',
+  pagado: 'bg-positivo-soft text-positivo-ink',
   fiado: 'bg-mango-soft text-mango-ink',
   vencido: 'bg-danger-soft text-danger-ink',
   neutral: 'border border-line bg-surface-sunken text-ink-muted',

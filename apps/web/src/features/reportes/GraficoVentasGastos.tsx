@@ -73,7 +73,7 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
       </figcaption>
       <ul aria-hidden className="flex gap-4 text-sm text-ink-muted">
         <li className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm bg-brand" /> + Ventas (arriba)
+          <span className="h-3 w-3 rounded-sm bg-positivo" /> + Ventas (arriba)
         </li>
         <li className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-sm bg-danger" /> {SIGNO_MENOS} Gastos (abajo)
@@ -137,7 +137,7 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
               <g key={d.dia}>
                 <path
                   d={columna(x, ancho, base - 1, d.ventas * escala, true)}
-                  className="fill-brand"
+                  className="fill-positivo"
                 />
                 <path
                   d={columna(x, ancho, base + 1, d.gastos * escala, false)}

@@ -12,7 +12,7 @@ export interface AmountProps {
 }
 
 const COLOR: Record<AmountTipo, string> = {
-  ingreso: 'text-brand',
+  ingreso: 'text-positivo',
   gasto: 'text-danger',
   neutro: 'text-ink',
 };

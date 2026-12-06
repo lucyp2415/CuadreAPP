@@ -148,7 +148,7 @@ export function ProductoForm<S extends Esquema>({
         </Select>
         <Link
           to="/inventario/categorias"
-          className="self-start py-2 text-etiqueta text-brand underline underline-offset-4"
+          className="self-start py-2 text-etiqueta text-brand-ink underline underline-offset-4"
         >
           Crear o cambiar categorías
         </Link>
