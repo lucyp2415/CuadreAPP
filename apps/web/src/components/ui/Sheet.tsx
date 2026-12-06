@@ -13,7 +13,7 @@ export interface SheetProps {
 }
 
 /**
- * Hoja inferior basada en `<dialog>` modal: atrapa el foco, cierra con Escape
+ * Hoja inferior (en celular) o ventana centrada (desde 640px) basada en `<dialog>` modal: atrapa el foco, cierra con Escape
  * y al tocar fuera.
  */
 export function Sheet({ open, onClose, title, children, footer, className }: SheetProps) {
@@ -47,12 +47,14 @@ export function Sheet({ open, onClose, title, children, footer, className }: She
       }}
       className={cn(
         'fixed inset-x-0 top-auto bottom-0 m-0 mx-auto max-h-[85dvh] w-full max-w-lg overflow-hidden rounded-t-lg border-0 bg-surface-raised p-0 text-ink shadow-sheet',
+        // Desde tableta/escritorio: ventana centrada en la pantalla, no pegada abajo.
+        'sm:top-0 sm:my-auto sm:h-fit sm:rounded-lg',
         'backdrop:bg-night/60',
         className,
       )}
     >
       <div className="flex max-h-[85dvh] flex-col">
-        <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong" />
+        <div aria-hidden className="mx-auto mt-2 h-1 w-10 rounded-full bg-line-strong sm:hidden" />
         <header className="flex items-center justify-between gap-2 px-4 pt-2 pb-2">
           <h2 id={titleId} className="text-titulo-2">
             {title}
