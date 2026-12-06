@@ -5,7 +5,16 @@ import {
   actualizarNegocioSchema,
   type NegocioDatos,
 } from '@cuadre/shared';
-import { BadgePercent, ChevronRight, LogOut, Moon, Sun, Tags, Users } from 'lucide-react';
+import {
+  BadgePercent,
+  ChartNoAxesColumnIncreasing,
+  ChevronRight,
+  LogOut,
+  Moon,
+  Sun,
+  Tags,
+  Users,
+} from 'lucide-react';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -228,6 +237,26 @@ export function AjustesPage() {
             <span className="text-cuerpo font-semibold">Vendedores y comisiones</span>
             <span className="text-sm text-ink-muted">
               Quién atiende en la tienda y cuánto gana por venta
+            </span>
+          </span>
+          <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
+        </Link>
+      )}
+      {usuario?.rol === 'DUENO' && (
+        <Link
+          to="/ajustes/comisiones"
+          className="flex min-h-16 items-center gap-4 rounded-lg border border-line bg-surface-raised px-4 py-3 shadow-card hover:bg-surface-sunken"
+        >
+          <ChartNoAxesColumnIncreasing
+            size={24}
+            strokeWidth={1.75}
+            aria-hidden
+            className="text-brand"
+          />
+          <span className="flex flex-1 flex-col">
+            <span className="text-cuerpo font-semibold">Comisión por rangos de venta</span>
+            <span className="text-sm text-ink-muted">
+              El % según cuánto vende cada vendedora en el mes
             </span>
           </span>
           <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />

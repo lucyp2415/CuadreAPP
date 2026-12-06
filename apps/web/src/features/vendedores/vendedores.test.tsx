@@ -29,6 +29,7 @@ describe('Vendedores', () => {
       'POST /auth/refresh': () => json(200, sesionDe('DUENO')),
       'GET /negocio': () => json(200, NEGOCIO),
       'GET /vendedores': () => json(200, lista),
+      'GET /comisiones/rangos': () => json(200, []),
       'POST /vendedores': () => {
         const ana = { id: 'ven-2', nombre: 'Ana', comisionPct: 250, activo: true };
         lista = [...lista, ana];
@@ -94,6 +95,8 @@ describe('Vendedores', () => {
         json(200, {
           desde: '2026-12-01',
           hasta: '2026-12-05',
+          modo: 'FIJO',
+          rangos: [],
           vendedores: [
             {
               vendedorId: 'ven-1',
@@ -129,6 +132,97 @@ describe('Vendedores', () => {
     expect(within(seccion).getByText('Total de comisiones').nextSibling).toHaveTextContent(
       'RD$ 84.00',
     );
+  });
+
+  it('el dueño arma los rangos de comisión y ve cómo queda la tabla', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiFalsa({
+      'POST /auth/refresh': () => json(200, sesionDe('DUENO')),
+      'GET /negocio': () => json(200, NEGOCIO),
+      'GET /comisiones/rangos': () => json(200, []),
+      'PUT /comisiones/rangos': () =>
+        json(200, [
+          { desde: 0, comisionPct: 300 },
+          { desde: 5000000, comisionPct: 500 },
+        ]),
+    });
+    renderApp('/ajustes');
+
+    await usuario.click(await screen.findByRole('link', { name: /Comisión por rangos de venta/ }));
+    const desde1 = await screen.findByLabelText('Desde (RD$) del rango 1');
+    expect(desde1).toHaveValue('0');
+    await usuario.type(screen.getByLabelText('Comisión (%) del rango 1'), '3');
+    await usuario.click(screen.getByRole('button', { name: 'Agregar rango' }));
+    await usuario.type(screen.getByLabelText('Desde (RD$) del rango 2'), 'cincuenta');
+    await usuario.type(screen.getByLabelText('Comisión (%) del rango 2'), '5');
+    await usuario.click(screen.getByRole('button', { name: 'Guardar rangos' }));
+    expect(await screen.findByText('Escribe un monto como 50000 o 50,000.00.')).toBeInTheDocument();
+
+    await usuario.clear(screen.getByLabelText('Desde (RD$) del rango 2'));
+    await usuario.type(screen.getByLabelText('Desde (RD$) del rango 2'), '50,000');
+    const tabla = screen.getByRole('list', { name: 'Rangos de comisión' });
+    expect(
+      within(tabla)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual(['De RD$ 0.00 a RD$ 49,999.993 %', 'RD$ 50,000.00 o más5 %']);
+
+    await usuario.click(screen.getByRole('button', { name: 'Guardar rangos' }));
+    expect(
+      await screen.findByText('Guardamos los rangos. Reportes ya calcula la comisión con ellos.'),
+    ).toBeInTheDocument();
+    expect(cuerpoEnviado(fetch, 'PUT /comisiones/rangos')).toEqual({
+      rangos: [
+        { desde: 0, comisionPorcentaje: 3 },
+        { desde: 5000000, comisionPorcentaje: 5 },
+      ],
+    });
+  });
+
+  it('con rangos, el reporte dice el rango alcanzado por cada vendedora', async () => {
+    apiFalsa({
+      'POST /auth/refresh': () => json(200, sesionDe('DUENO')),
+      'GET /reportes/resumen': () =>
+        json(200, {
+          desde: '2026-12-01',
+          hasta: '2026-12-31',
+          ventas: { cantidad: 2, total: 6000000 },
+          gastos: { cantidad: 0, total: 0 },
+          balance: 6000000,
+          ventasPorMetodo: [],
+          anuladas: { cantidad: 0, total: 0 },
+          ganancia: null,
+        }),
+      'GET /reportes/vendedores': () =>
+        json(200, {
+          desde: '2026-12-01',
+          hasta: '2026-12-31',
+          modo: 'RANGOS',
+          rangos: [
+            { desde: 0, comisionPct: 300 },
+            { desde: 5000000, comisionPct: 500 },
+          ],
+          vendedores: [
+            {
+              vendedorId: 'ven-1',
+              nombre: 'María',
+              comisionPct: 500,
+              activo: true,
+              cantidadVentas: 2,
+              totalVendido: 6000000,
+              comision: 300000,
+            },
+          ],
+          totales: { cantidadVentas: 2, totalVendido: 6000000, comision: 300000 },
+        }),
+    });
+    renderApp('/reportes?desde=2026-12-01&hasta=2026-12-31');
+
+    const lista = await screen.findByRole('list', { name: 'Ventas por vendedor' });
+    expect(within(lista).getByRole('listitem')).toHaveTextContent(
+      'Comisión (rango del 5 %)RD$ 3,000.00',
+    );
+    expect(screen.getByRole('link', { name: 'Cambiar los rangos' })).toBeInTheDocument();
   });
 
   it('el cajero no ve el reporte de comisiones', async () => {

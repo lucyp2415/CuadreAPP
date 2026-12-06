@@ -8,20 +8,21 @@ import {
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { Link } from 'react-router';
 import { z } from 'zod';
 import { Aviso, Badge, Button, Encabezado, Input, Sheet, Switch } from '../../components/ui';
-import { useActualizarVendedor, useCrearVendedor, useVendedores } from './vendedores-api';
+import { leerPorcentaje } from './leer';
+import {
+  useActualizarVendedor,
+  useCrearVendedor,
+  useRangosComision,
+  useVendedores,
+} from './vendedores-api';
 
 interface Valores {
   nombre: string;
   comision: string;
   activo: boolean;
-}
-
-/** "5", "2.5" o "2,5" → número; vacío o con letras → NaN (el esquema compartido da el mensaje). */
-function leerPorcentaje(texto: string): number {
-  const limpio = texto.trim().replace(',', '.');
-  return /^\d+(\.\d*)?$/.test(limpio) ? Number(limpio) : Number.NaN;
 }
 
 const formSchema = z.object({
@@ -156,6 +157,7 @@ function VendedorSheet({
 /** Ajustes → Vendedores. Solo el dueño. */
 export function VendedoresPage() {
   const vendedores = useVendedores();
+  const rangos = useRangosComision();
   const [agregando, setAgregando] = useState(false);
   const [editando, setEditando] = useState<Vendedor | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -183,6 +185,15 @@ export function VendedoresPage() {
         vendió cada uno y su comisión. No necesitan cuenta para entrar a Cuadre.
       </p>
 
+      {(rangos.data?.length ?? 0) > 0 && (
+        <Aviso tipo="exito">
+          Usas comisión por rangos: la comisión sale de lo vendido en el mes y el % de cada
+          vendedora no se usa.{' '}
+          <Link to="/ajustes/comisiones" className="font-semibold underline">
+            Ver los rangos
+          </Link>
+        </Aviso>
+      )}
       {aviso && <Aviso tipo="exito">{aviso}</Aviso>}
 
       {vendedores.isError ? (

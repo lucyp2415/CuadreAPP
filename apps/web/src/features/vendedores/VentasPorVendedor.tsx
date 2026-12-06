@@ -1,6 +1,7 @@
 import { formatPorcentaje, formatRD, type RangoReporte } from '@cuadre/shared';
 import { Link } from 'react-router';
 import { Aviso } from '../../components/ui';
+import { TablaRangos } from './RangosComisionPage';
 import { useReporteVendedores } from './vendedores-api';
 
 /**
@@ -64,7 +65,9 @@ export function VentasPorVendedor({
                   <span>
                     {v.vendedorId === null
                       ? 'Sin comisión'
-                      : `Comisión (${formatPorcentaje(v.comisionPct ?? 0)})`}
+                      : datos.modo === 'RANGOS'
+                        ? `Comisión (rango del ${formatPorcentaje(v.comisionPct ?? 0)})`
+                        : `Comisión (${formatPorcentaje(v.comisionPct ?? 0)})`}
                   </span>
                   {v.vendedorId !== null && (
                     <span className="text-cuerpo font-semibold text-ink">
@@ -85,10 +88,25 @@ export function VentasPorVendedor({
               <dd className="text-titulo-2 tabular">{formatRD(datos.totales.comision)}</dd>
             </div>
           </dl>
-          <p className="text-sm text-ink-muted">
-            La comisión es un porcentaje del total de cada venta. Si cambias el porcentaje de
-            alguien, sus ventas anteriores conservan el que tenían. Las ventas anuladas no cuentan.
-          </p>
+          {datos.modo === 'RANGOS' ? (
+            <div className="flex flex-col gap-2 text-sm text-ink-muted">
+              <p>
+                Comisión por rangos: lo vendido en este período escoge el rango y su % se aplica a
+                todo lo vendido. Para pagar el mes, elige «Este mes» o «Mes pasado». Las ventas
+                anuladas no cuentan.{' '}
+                <Link to="/ajustes/comisiones" className="font-semibold text-brand-ink underline">
+                  Cambiar los rangos
+                </Link>
+              </p>
+              <TablaRangos rangos={datos.rangos} />
+            </div>
+          ) : (
+            <p className="text-sm text-ink-muted">
+              La comisión es un porcentaje del total de cada venta. Si cambias el porcentaje de
+              alguien, sus ventas anteriores conservan el que tenían. Las ventas anuladas no
+              cuentan.
+            </p>
+          )}
         </>
       )}
     </section>
