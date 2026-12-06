@@ -94,7 +94,7 @@ describe('Gastos', () => {
 
   it('registra un gasto y vuelve a Movimientos con el aviso', async () => {
     const usuario = userEvent.setup();
-    const fetch = api('CAJERO', { 'POST /gastos': () => json(201, HIELO) });
+    const fetch = api('DUENO', { 'POST /gastos': () => json(201, HIELO) });
     const { router } = renderApp('/gastos/nuevo');
 
     await usuario.click(await screen.findByRole('button', { name: 'Guardar gasto' }));
@@ -138,12 +138,20 @@ describe('Gastos', () => {
     expect(screen.getByRole('button', { name: 'Borrar gasto' })).toBeInTheDocument();
   });
 
-  it('el cajero ve el gasto sin poder cambiarlo', async () => {
-    api('CAJERO');
-    renderApp('/gastos/g-1');
+  it('el cajero no ve gastos: Movimientos solo trae ventas y /gastos lo devuelve', async () => {
+    const fetch = api('CAJERO');
+    const { router } = renderApp('/gastos/g-1');
 
-    expect(await screen.findByLabelText('Concepto')).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Guardar cambios' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Borrar gasto' })).not.toBeInTheDocument();
+    const lista = await screen.findByRole('list', { name: 'Movimientos' });
+    expect(router.state.location.pathname).toBe('/movimientos');
+    expect(within(lista).getByText('Venta #0001')).toBeInTheDocument();
+    expect(within(lista).queryByText('Gasto · Funda de hielo')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Gastos' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Nuevo gasto' })).not.toBeInTheDocument();
+    expect(
+      fetch.mock.calls.some(([url]) =>
+        (url instanceof Request ? url.url : url.toString()).includes('/gastos'),
+      ),
+    ).toBe(false);
   });
 });

@@ -7,7 +7,7 @@ import {
   sumarDias,
   type VentasPorDia,
 } from '@cuadre/shared';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -116,8 +116,8 @@ describe('Inicio y reportes', () => {
     vi.unstubAllGlobals();
   });
 
-  it('Inicio muestra el balance de hoy con signo, ventas, gastos, la caja y lo último', async () => {
-    api('CAJERO', { 'GET /reportes/resumen': () => json(200, resumen('CAJERO', -3000)) });
+  it('Inicio muestra al dueño el balance de hoy con signo, ventas, gastos, la caja y lo último', async () => {
+    api('DUENO', { 'GET /reportes/resumen': () => json(200, resumen('DUENO', -3000)) });
     renderApp('/');
 
     const balance = await screen.findByRole('region', { name: 'Balance de hoy' });
@@ -136,6 +136,20 @@ describe('Inicio y reportes', () => {
     );
     const ultimos = await screen.findByRole('list', { name: 'Últimos movimientos' });
     expect(within(ultimos).getByText('Venta #0007')).toBeInTheDocument();
+  });
+
+  it('al cajero, Inicio le muestra lo vendido hoy y nada de gastos', async () => {
+    const fetch = api('CAJERO');
+    renderApp('/');
+
+    const vendido = await screen.findByRole('link', { name: 'Ventas de hoy' });
+    expect(await within(vendido).findByText('RD$ 620.00')).toBeInTheDocument();
+    expect(vendido).toHaveTextContent('3 ventas');
+    expect(screen.queryByRole('region', { name: 'Balance de hoy' })).not.toBeInTheDocument();
+    expect(screen.queryByText('2 gastos')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Nuevo gasto' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('list', { name: 'Últimos movimientos' })).toBeInTheDocument();
+    expect(fetch.mock.calls.some(([url]) => urlDe(url).includes('/gastos'))).toBe(false);
   });
 
   it('el dueño ve la ganancia estimada y las cifras del rango', async () => {
@@ -167,7 +181,13 @@ describe('Inicio y reportes', () => {
     const fetch = api('CAJERO');
     renderApp('/reportes');
 
-    expect(await screen.findByText('+RD$ 520.00')).toBeInTheDocument();
+    // El cajero ve lo vendido, sin gastos ni balance.
+    const vendido = await screen.findByText('Total vendido');
+    await waitFor(() => {
+      expect(vendido.nextSibling).toHaveTextContent('RD$ 620.00');
+    });
+    expect(screen.queryByText(/Balance/)).not.toBeInTheDocument();
+    expect(screen.queryByText('2 gastos')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Ganancia estimada' })).not.toBeInTheDocument();
 
     await usuario.click(screen.getByRole('button', { name: '7 días' }));

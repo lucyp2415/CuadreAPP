@@ -53,8 +53,14 @@ export const rutas: RouteObject[] = [
               { path: '/vender/cobro', element: <CobroPage /> },
               { path: '/ventas/:id', element: <VentaPage /> },
               { path: '/movimientos', element: <MovimientosPage /> },
-              { path: '/gastos/nuevo', element: <NuevoGastoPage /> },
-              { path: '/gastos/:id', element: <GastoPage /> },
+              {
+                // Los gastos solo los maneja el dueño.
+                element: <SoloDueno redirigirA="/movimientos" />,
+                children: [
+                  { path: '/gastos/nuevo', element: <NuevoGastoPage /> },
+                  { path: '/gastos/:id', element: <GastoPage /> },
+                ],
+              },
               { path: '/caja', element: <CajaPage /> },
               { path: '/caja/historial', element: <HistorialCajaPage /> },
               { path: '/caja/:id', element: <CierreCajaPage /> },

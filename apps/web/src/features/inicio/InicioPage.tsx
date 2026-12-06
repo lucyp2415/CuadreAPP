@@ -86,10 +86,15 @@ export function InicioPage() {
   const rango = { desde: hoy, hasta: hoy };
   const resumen = useResumen(rango);
   const ventas = useVentas(rango);
-  const gastos = useGastos(rango);
+  // Los gastos solo los ve el dueño; el cajero ve lo vendido.
+  const esDueno = usuario?.rol === 'DUENO';
+  const gastos = useGastos(rango, esDueno);
   const r = resumen.data;
 
-  const ultimos = juntarMovimientos(ventas.data?.ventas, gastos.data?.gastos).slice(0, ULTIMOS);
+  const ultimos = juntarMovimientos(ventas.data?.ventas, esDueno ? gastos.data?.gastos : []).slice(
+    0,
+    ULTIMOS,
+  );
   const balance = r?.balance ?? 0;
 
   return (
@@ -102,47 +107,67 @@ export function InicioPage() {
       {resumen.isError && <Aviso tipo="error">{resumen.error.message}</Aviso>}
 
       {/* Bloque `night`: texto claro sobre el fondo oscuro de marca en los dos temas. */}
-      <section
-        aria-label="Balance de hoy"
-        className="flex flex-col gap-1 rounded-lg bg-night px-5 py-6 text-surface dark:text-ink"
-      >
-        <span className="text-etiqueta opacity-80">Balance de hoy</span>
-        <span aria-live="polite" className="text-monto-xl tabular">
-          {r ? formatRD(balance, { signo: true }) : '…'}
-        </span>
-        <span className="text-sm opacity-80">Ventas menos gastos de hoy</span>
-      </section>
-
-      <div className="grid grid-cols-2 gap-3">
+      {esDueno ? (
+        <section
+          aria-label="Balance de hoy"
+          className="flex flex-col gap-1 rounded-lg bg-night px-5 py-6 text-surface dark:text-ink"
+        >
+          <span className="text-etiqueta opacity-80">Balance de hoy</span>
+          <span aria-live="polite" className="text-monto-xl tabular">
+            {r ? formatRD(balance, { signo: true }) : '…'}
+          </span>
+          <span className="text-sm opacity-80">Ventas menos gastos de hoy</span>
+        </section>
+      ) : (
         <Link
           to="/movimientos?tipo=ventas"
-          className="flex flex-col gap-1 rounded-lg border border-line bg-surface-raised p-4 shadow-card hover:bg-surface-sunken"
+          aria-label="Ventas de hoy"
+          className="flex flex-col gap-1 rounded-lg bg-night px-5 py-6 text-surface dark:text-ink"
         >
-          <span className="text-etiqueta">Ventas</span>
-          <Amount cents={r?.ventas.total ?? 0} tipo="ingreso" />
-          <span className="text-sm text-ink-muted">
+          <span className="text-etiqueta opacity-80">Ventas de hoy</span>
+          <span aria-live="polite" className="text-monto-xl tabular">
+            {r ? formatRD(r.ventas.total) : '…'}
+          </span>
+          <span className="text-sm opacity-80">
             {r
               ? `${String(r.ventas.cantidad)} ${r.ventas.cantidad === 1 ? 'venta' : 'ventas'}`
               : '…'}
           </span>
         </Link>
-        <Link
-          to="/movimientos?tipo=gastos"
-          className="flex flex-col gap-1 rounded-lg border border-line bg-surface-raised p-4 shadow-card hover:bg-surface-sunken"
-        >
-          <span className="text-etiqueta">Gastos</span>
-          <Amount cents={r?.gastos.total ?? 0} tipo="gasto" />
-          <span className="text-sm text-ink-muted">
-            {r
-              ? `${String(r.gastos.cantidad)} ${r.gastos.cantidad === 1 ? 'gasto' : 'gastos'}`
-              : '…'}
-          </span>
-        </Link>
-      </div>
+      )}
+
+      {esDueno && (
+        <div className="grid grid-cols-2 gap-3">
+          <Link
+            to="/movimientos?tipo=ventas"
+            className="flex flex-col gap-1 rounded-lg border border-line bg-surface-raised p-4 shadow-card hover:bg-surface-sunken"
+          >
+            <span className="text-etiqueta">Ventas</span>
+            <Amount cents={r?.ventas.total ?? 0} tipo="ingreso" />
+            <span className="text-sm text-ink-muted">
+              {r
+                ? `${String(r.ventas.cantidad)} ${r.ventas.cantidad === 1 ? 'venta' : 'ventas'}`
+                : '…'}
+            </span>
+          </Link>
+          <Link
+            to="/movimientos?tipo=gastos"
+            className="flex flex-col gap-1 rounded-lg border border-line bg-surface-raised p-4 shadow-card hover:bg-surface-sunken"
+          >
+            <span className="text-etiqueta">Gastos</span>
+            <Amount cents={r?.gastos.total ?? 0} tipo="gasto" />
+            <span className="text-sm text-ink-muted">
+              {r
+                ? `${String(r.gastos.cantidad)} ${r.gastos.cantidad === 1 ? 'gasto' : 'gastos'}`
+                : '…'}
+            </span>
+          </Link>
+        </div>
+      )}
 
       <EstadoCaja />
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className={esDueno ? 'grid grid-cols-2 gap-3' : 'grid gap-3'}>
         <Link
           to="/vender"
           className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-brand px-4 text-base font-bold text-on-brand hover:bg-brand-strong"
@@ -150,13 +175,15 @@ export function InicioPage() {
           <Plus size={20} strokeWidth={1.75} aria-hidden />
           Nueva venta
         </Link>
-        <Link
-          to="/gastos/nuevo"
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-line-strong px-4 text-base font-bold text-ink hover:bg-surface-sunken"
-        >
-          <Minus size={20} strokeWidth={1.75} aria-hidden />
-          Nuevo gasto
-        </Link>
+        {esDueno && (
+          <Link
+            to="/gastos/nuevo"
+            className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-line-strong px-4 text-base font-bold text-ink hover:bg-surface-sunken"
+          >
+            <Minus size={20} strokeWidth={1.75} aria-hidden />
+            Nuevo gasto
+          </Link>
+        )}
       </div>
 
       <section aria-labelledby="titulo-ultimos" className="flex flex-col gap-2">
@@ -171,9 +198,11 @@ export function InicioPage() {
             Ver todos
           </Link>
         </div>
-        {ventas.data && gastos.data && ultimos.length === 0 ? (
+        {ventas.data && (!esDueno || gastos.data) && ultimos.length === 0 ? (
           <EmptyState icon={Receipt} titulo="Todavía no hay movimientos hoy">
-            Las ventas y los gastos de hoy aparecen aquí.
+            {esDueno
+              ? 'Las ventas y los gastos de hoy aparecen aquí.'
+              : 'Las ventas de hoy aparecen aquí.'}
           </EmptyState>
         ) : (
           <ul aria-label="Últimos movimientos">

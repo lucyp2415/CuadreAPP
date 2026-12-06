@@ -37,7 +37,15 @@ function tope(valor: number): number {
  * La posición y el signo dicen qué es cada columna (no solo el color); la tabla de abajo da
  * todos los valores. Al pasar el dedo o el ratón, un recuadro muestra el día.
  */
-export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
+export function GraficoVentasGastos({
+  dias: todos,
+  conGastos = true,
+}: {
+  dias: DiaReporte[];
+  /** En falso (cajero) solo se dibujan las ventas. */
+  conGastos?: boolean;
+}) {
+  const dias = conGastos ? todos : todos.map((d) => ({ ...d, gastos: 0 }));
   const idTitulo = useId();
   const [activo, setActivo] = useState<number | null>(null);
 
@@ -69,15 +77,18 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
     <figure className="flex flex-col gap-2" aria-labelledby={idTitulo}>
       <p className="text-sm text-ink-muted">Montos en RD$.</p>
       <figcaption id={idTitulo} className="sr-only">
-        Ventas y gastos por día. Los valores están en la tabla de abajo.
+        {conGastos ? 'Ventas y gastos por día.' : 'Ventas por día.'} Los valores están en la tabla
+        de abajo.
       </figcaption>
       <ul aria-hidden className="flex gap-4 text-sm text-ink-muted">
         <li className="flex items-center gap-2">
           <span className="h-3 w-3 rounded-sm bg-positivo" /> + Ventas (arriba)
         </li>
-        <li className="flex items-center gap-2">
-          <span className="h-3 w-3 rounded-sm bg-danger" /> {SIGNO_MENOS} Gastos (abajo)
-        </li>
+        {conGastos && (
+          <li className="flex items-center gap-2">
+            <span className="h-3 w-3 rounded-sm bg-danger" /> {SIGNO_MENOS} Gastos (abajo)
+          </li>
+        )}
       </ul>
       <div className="relative">
         <svg
@@ -182,9 +193,11 @@ export function GraficoVentasGastos({ dias }: { dias: DiaReporte[] }) {
           >
             <span className="font-bold">{fechaCorta(dia.dia)}</span>
             <span className="tabular">+ Ventas {formatRD(dia.ventas)}</span>
-            <span className="tabular">
-              {SIGNO_MENOS} Gastos {formatRD(dia.gastos)}
-            </span>
+            {conGastos && (
+              <span className="tabular">
+                {SIGNO_MENOS} Gastos {formatRD(dia.gastos)}
+              </span>
+            )}
           </div>
         )}
       </div>

@@ -2,6 +2,7 @@ import { diaEnRD, type MetodoPago } from '@cuadre/shared';
 import { ChevronLeft, ChevronRight, Minus, Receipt as IconoTicket } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Amount, Aviso, Chip, EmptyState, Encabezado } from '../../components/ui';
+import { useSesion } from '../auth/sesion';
 import { useGastos } from '../gastos/gastos-api';
 import { FilaGasto, FilaVenta } from './FilasMovimiento';
 import { juntarMovimientos } from './movimientos';
@@ -38,9 +39,14 @@ export function MovimientosPage() {
   const [params, setParams] = useSearchParams();
   const diaParam = params.get('dia');
   const dia = diaParam && /^\d{4}-\d{2}-\d{2}$/.test(diaParam) && diaParam <= hoy ? diaParam : hoy;
+  // Los gastos solo los ve el dueño: para el cajero aquí solo hay ventas.
+  const esDueno = useSesion((s) => s.usuario?.rol === 'DUENO');
   const tipoParam = params.get('tipo');
-  const tipo: Tipo | undefined =
-    tipoParam === 'ventas' || tipoParam === 'gastos' ? tipoParam : undefined;
+  const tipo: Tipo | undefined = !esDueno
+    ? 'ventas'
+    : tipoParam === 'ventas' || tipoParam === 'gastos'
+      ? tipoParam
+      : undefined;
   const metodoParam = params.get('metodo');
   // Los gastos nunca son fiados.
   const metodo = METODOS.find((m) => m === metodoParam && !(tipo === 'gastos' && m === 'FIADO'));
@@ -89,13 +95,15 @@ export function MovimientosPage() {
       <Encabezado
         titulo="Movimientos"
         accion={
-          <Link
-            to="/gastos/nuevo"
-            className="inline-flex h-12 items-center gap-2 rounded-md border border-line-strong px-4 text-base font-bold text-ink hover:bg-surface-sunken"
-          >
-            <Minus size={20} strokeWidth={1.75} aria-hidden />
-            Nuevo gasto
-          </Link>
+          esDueno && (
+            <Link
+              to="/gastos/nuevo"
+              className="inline-flex h-12 items-center gap-2 rounded-md border border-line-strong px-4 text-base font-bold text-ink hover:bg-surface-sunken"
+            >
+              <Minus size={20} strokeWidth={1.75} aria-hidden />
+              Nuevo gasto
+            </Link>
+          )
         }
       />
 
@@ -138,35 +146,37 @@ export function MovimientosPage() {
         </button>
       </div>
 
-      <div role="group" aria-label="Ver" className="flex gap-2">
-        <Chip
-          activo={!tipo}
-          onClick={() => {
-            cambiar({ tipo: null });
-          }}
-        >
-          Todo
-        </Chip>
-        <Chip
-          activo={tipo === 'ventas'}
-          onClick={() => {
-            cambiar({ tipo: tipo === 'ventas' ? null : 'ventas' });
-          }}
-        >
-          Ventas
-        </Chip>
-        <Chip
-          activo={tipo === 'gastos'}
-          onClick={() => {
-            cambiar({
-              tipo: tipo === 'gastos' ? null : 'gastos',
-              metodo: metodo === 'FIADO' ? null : undefined,
-            });
-          }}
-        >
-          Gastos
-        </Chip>
-      </div>
+      {esDueno && (
+        <div role="group" aria-label="Ver" className="flex gap-2">
+          <Chip
+            activo={!tipo}
+            onClick={() => {
+              cambiar({ tipo: null });
+            }}
+          >
+            Todo
+          </Chip>
+          <Chip
+            activo={tipo === 'ventas'}
+            onClick={() => {
+              cambiar({ tipo: tipo === 'ventas' ? null : 'ventas' });
+            }}
+          >
+            Ventas
+          </Chip>
+          <Chip
+            activo={tipo === 'gastos'}
+            onClick={() => {
+              cambiar({
+                tipo: tipo === 'gastos' ? null : 'gastos',
+                metodo: metodo === 'FIADO' ? null : undefined,
+              });
+            }}
+          >
+            Gastos
+          </Chip>
+        </div>
+      )}
 
       <div
         role="group"

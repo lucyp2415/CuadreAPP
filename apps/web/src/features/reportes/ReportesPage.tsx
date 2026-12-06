@@ -150,7 +150,7 @@ export function ReportesPage() {
       {resumen.isError && <Aviso tipo="error">{resumen.error.message}</Aviso>}
 
       <section aria-label="Resumen" className="grid grid-cols-2 gap-3">
-        <div className={tarjeta}>
+        <div className={esDueno ? tarjeta : `${tarjeta} col-span-2`}>
           <span className="text-etiqueta">Ventas</span>
           <Amount cents={r?.ventas.total ?? 0} tipo="ingreso" />
           <span className="text-sm text-ink-muted">
@@ -159,19 +159,23 @@ export function ReportesPage() {
               : '…'}
           </span>
         </div>
-        <div className={tarjeta}>
-          <span className="text-etiqueta">Gastos</span>
-          <Amount cents={r?.gastos.total ?? 0} tipo="gasto" />
-          <span className="text-sm text-ink-muted">
-            {r
-              ? `${String(r.gastos.cantidad)} ${r.gastos.cantidad === 1 ? 'gasto' : 'gastos'}`
-              : '…'}
-          </span>
-        </div>
+        {esDueno && (
+          <div className={tarjeta}>
+            <span className="text-etiqueta">Gastos</span>
+            <Amount cents={r?.gastos.total ?? 0} tipo="gasto" />
+            <span className="text-sm text-ink-muted">
+              {r
+                ? `${String(r.gastos.cantidad)} ${r.gastos.cantidad === 1 ? 'gasto' : 'gastos'}`
+                : '…'}
+            </span>
+          </div>
+        )}
         <div className={`${tarjeta} col-span-2`}>
-          <span className="text-etiqueta">Balance (ventas − gastos)</span>
+          <span className="text-etiqueta">
+            {esDueno ? 'Balance (ventas − gastos)' : 'Total vendido'}
+          </span>
           <span className="text-monto-xl tabular">
-            {r ? formatRD(r.balance, { signo: true }) : '…'}
+            {r ? formatRD(esDueno ? r.balance : r.ventas.total, { signo: esDueno }) : '…'}
           </span>
           {r && r.anuladas.cantidad > 0 && (
             <span className="text-sm text-ink-muted">
@@ -219,7 +223,7 @@ export function ReportesPage() {
 
       <section aria-labelledby="titulo-dias" className={tarjeta}>
         <h2 id="titulo-dias" className="text-titulo-2">
-          Ventas y gastos por día
+          {esDueno ? 'Ventas y gastos por día' : 'Ventas por día'}
         </h2>
         {porDia.isError ? (
           <Aviso tipo="error">{porDia.error.message}</Aviso>
@@ -227,7 +231,7 @@ export function ReportesPage() {
           <p className="text-cuerpo text-ink-muted">Cargando…</p>
         ) : (
           <>
-            <GraficoVentasGastos dias={porDia.data.dias} />
+            <GraficoVentasGastos dias={porDia.data.dias} conGastos={esDueno} />
             <details>
               <summary className="flex h-12 cursor-pointer items-center text-etiqueta font-bold">
                 Ver tabla por día
@@ -237,7 +241,7 @@ export function ReportesPage() {
                   <tr className="text-left text-ink-muted">
                     <th className="py-1 font-semibold">Día</th>
                     <th className="py-1 text-right font-semibold">Ventas</th>
-                    <th className="py-1 text-right font-semibold">Gastos</th>
+                    {esDueno && <th className="py-1 text-right font-semibold">Gastos</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -245,9 +249,11 @@ export function ReportesPage() {
                     <tr key={d.dia} className="border-t border-line">
                       <td className="py-1">{fechaCorta(d.dia)}</td>
                       <td className="py-1 text-right">+ {formatRD(d.ventas)}</td>
-                      <td className="py-1 text-right">
-                        {SIGNO_MENOS} {formatRD(d.gastos)}
-                      </td>
+                      {esDueno && (
+                        <td className="py-1 text-right">
+                          {SIGNO_MENOS} {formatRD(d.gastos)}
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

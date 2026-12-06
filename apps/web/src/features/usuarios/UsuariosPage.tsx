@@ -28,7 +28,7 @@ import { useSesion } from '../auth/sesion';
 import { useActualizarUsuario, useCrearUsuario, useUsuarios } from './usuarios-api';
 
 const OPCIONES_ROL = [
-  { valor: 'CAJERO', label: 'Cajero', detalle: 'Vende, registra gastos y abre o cierra la caja' },
+  { valor: 'CAJERO', label: 'Cajero', detalle: 'Vende y abre o cierra la caja' },
   { valor: 'DUENO', label: 'Dueño', detalle: 'Puede hacer todo, también cambiar precios' },
 ];
 
