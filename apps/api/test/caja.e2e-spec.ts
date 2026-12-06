@@ -130,8 +130,8 @@ describe('Caja (e2e)', () => {
       .set('Authorization', como(cajero))
       .send({ clienteId: cliente.id, monto: 3000, metodoPago: 'TRANSFERENCIA' })
       .expect(201);
-    await gastar(cajero, 12500);
-    await gastar(cajero, 50000, 'TARJETA');
+    await gastar(dueno, 12500);
+    await gastar(dueno, 50000, 'TARJETA');
 
     // 1000.00 + (250 + 150) + 50 − 125 = 1325.00
     const enVivo = await actual(dueno);
@@ -193,7 +193,7 @@ describe('Caja (e2e)', () => {
     await abrir(dueno, 0).expect(201);
     const [cierre] = await Promise.all([
       cerrar(dueno, 0),
-      ...Array.from({ length: 5 }, () => gastar(cajero, 1000)),
+      ...Array.from({ length: 5 }, () => gastar(dueno, 1000)),
     ]);
     const caja = cierre.body as CajaConResumen;
     // Lo guardado es igual a lo que de verdad quedó ligado a la caja.

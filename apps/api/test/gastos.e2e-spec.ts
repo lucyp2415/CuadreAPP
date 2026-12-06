@@ -44,9 +44,27 @@ describe('Gastos (e2e)', () => {
     await app.close();
   });
 
-  it('el cajero registra gastos y se listan con su resumen', async () => {
+  it('el cajero no ve, no registra ni toca gastos', async () => {
+    const gasto = (await gastar(dueno, { concepto: 'Gasolina', monto: 50000 }).expect(201))
+      .body as GastoDatos;
+    await gastar(cajero, { concepto: 'Hielo', monto: 100 }).expect(403);
+    await http()
+      .get(`/api/gastos?desde=${hoy}&hasta=${hoy}`)
+      .set('Authorization', como(cajero))
+      .expect(403);
+    await http().get(`/api/gastos/${gasto.id}`).set('Authorization', como(cajero)).expect(403);
+    await http()
+      .patch(`/api/gastos/${gasto.id}`)
+      .set('Authorization', como(cajero))
+      .send({ monto: 1 })
+      .expect(403);
+    await http().delete(`/api/gastos/${gasto.id}`).set('Authorization', como(cajero)).expect(403);
+    await http().delete(`/api/gastos/${gasto.id}`).set('Authorization', como(dueno)).expect(204);
+  });
+
+  it('el dueño registra gastos y se listan con su resumen', async () => {
     const gasto = (
-      await gastar(cajero, {
+      await gastar(dueno, {
         concepto: 'Funda de hielo',
         categoria: 'Mercancía',
         monto: 12500,
@@ -56,7 +74,7 @@ describe('Gastos (e2e)', () => {
       concepto: 'Funda de hielo',
       categoria: 'Mercancía',
       monto: 12500,
-      usuario: { nombre: 'Cajero Gastos' },
+      usuario: { nombre: expect.any(String) as string },
     });
     await gastar(dueno, { concepto: 'Luz', monto: 300000, metodoPago: 'TRANSFERENCIA' }).expect(
       201,
@@ -65,7 +83,7 @@ describe('Gastos (e2e)', () => {
     const lista = (
       await http()
         .get(`/api/gastos?desde=${hoy}&hasta=${hoy}`)
-        .set('Authorization', como(cajero))
+        .set('Authorization', como(dueno))
         .expect(200)
     ).body as ListaGastos;
     expect(lista.gastos.map((g) => g.concepto)).toEqual(['Luz', 'Funda de hielo']);
@@ -85,16 +103,9 @@ describe('Gastos (e2e)', () => {
     await gastar(dueno, { monto: 0 }).expect(400);
   });
 
-  it('solo el dueño corrige o borra, y queda en la auditoría', async () => {
-    const gasto = (await gastar(cajero, { concepto: 'Gasolina', monto: 50000 }).expect(201))
+  it('el dueño corrige o borra, y queda en la auditoría', async () => {
+    const gasto = (await gastar(dueno, { concepto: 'Gasolina', monto: 50000 }).expect(201))
       .body as GastoDatos;
-
-    await http()
-      .patch(`/api/gastos/${gasto.id}`)
-      .set('Authorization', como(cajero))
-      .send({ monto: 1 })
-      .expect(403);
-    await http().delete(`/api/gastos/${gasto.id}`).set('Authorization', como(cajero)).expect(403);
 
     const editado = await http()
       .patch(`/api/gastos/${gasto.id}`)

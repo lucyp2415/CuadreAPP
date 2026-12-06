@@ -65,6 +65,7 @@ class ListaGastosDto implements ListaGastos {
 @ApiTags('Gastos')
 @ApiBearerAuth()
 @Controller('gastos')
+@Roles('DUENO') // Desde 2026-12-06 el cajero no ve ni registra gastos.
 export class GastosController {
   constructor(private readonly gastos: GastosService) {}
 
@@ -88,7 +89,7 @@ export class GastosController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Registrar un gasto (dueño y cajero)' })
+  @ApiOperation({ summary: 'Registrar un gasto (solo el dueño)' })
   @ApiZodBody(crearGastoSchema)
   @ApiCreatedResponse({ type: GastoDto })
   crear(
@@ -99,7 +100,6 @@ export class GastosController {
   }
 
   @Patch(':id')
-  @Roles('DUENO')
   @ApiOperation({ summary: 'Corregir un gasto (solo el dueño; queda auditado)' })
   @ApiZodBody(actualizarGastoSchema)
   @ApiOkResponse({ type: GastoDto })
@@ -112,7 +112,6 @@ export class GastosController {
   }
 
   @Delete(':id')
-  @Roles('DUENO')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Borrar un gasto (solo el dueño; queda copia en la auditoría)' })
   @ApiNoContentResponse()
