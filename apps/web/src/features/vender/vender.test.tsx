@@ -254,7 +254,12 @@ describe('Vender', () => {
       recibido: 10000,
       devuelta: 0,
     };
-    const fetch = apiVentas('CAJERO', { 'POST /ventas': () => json(201, combinada) });
+    // El ticket vuelve a leer la venta: tiene que ser la misma combinada (si no, depende de qué
+    // respuesta llegue primero).
+    const fetch = apiVentas('CAJERO', {
+      'POST /ventas': () => json(201, combinada),
+      'GET /ventas/venta-1': () => json(200, combinada),
+    });
     renderApp('/vender');
 
     const productos = await screen.findByRole('list', { name: 'Productos' });
