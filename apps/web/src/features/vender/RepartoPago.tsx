@@ -62,6 +62,8 @@ export function RepartoPago({
         key={activo}
         label={`Monto en ${NOMBRE[activo].toLowerCase()}`}
         value={partes[activo]}
+        // Al elegir Combinado o cambiar de método se escribe enseguida con el teclado.
+        autoFocus
         onChange={(cents) => {
           onCambiar({ ...partes, [activo]: cents });
         }}
