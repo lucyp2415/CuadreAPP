@@ -56,6 +56,7 @@ model Negocio {
   sesionesCaja SesionCaja[]
   auditorias   Auditoria[]
   vendedores   Vendedor[]
+  rangosComision RangoComision[]
 }
 
 /// Quien atiende en la tienda (no es una cuenta: no entra a Cuadre). Nunca se borra, se desactiva.
@@ -72,6 +73,21 @@ model Vendedor {
   ventas  Venta[]
 
   @@index([negocioId])
+}
+
+/// Comisión por rangos de venta (igual para todos los vendedores). Si el negocio tiene rangos, el
+/// reporte calcula la comisión con lo vendido en el período: el % del rango alcanzado sobre todo.
+model RangoComision {
+  id          String @id @default(cuid())
+  negocioId   String
+  /// Desde cuánto vendido en el período (centavos, inclusive).
+  desde       Int
+  /// Centésimas de punto (500 = 5 %).
+  comisionPct Int
+
+  negocio Negocio @relation(fields: [negocioId], references: [id])
+
+  @@unique([negocioId, desde])
 }
 
 model Usuario {

@@ -8,6 +8,9 @@ import {
   type RangoReporte,
   rangoUtcDeDias,
   type ReporteVendedores,
+  calcularComision,
+  porcentajePorRangos,
+  type RangoComision,
   type ResumenReporte,
   type VentasDeVendedor,
   type VentasPorDia,
@@ -130,14 +133,16 @@ export class ReportesService {
   }
 
   /**
-   * Lo vendido por cada vendedor y su comisión (ventas completadas del rango). La comisión es la
-   * suma de lo guardado en cada venta, con el porcentaje que tenía al vender. Salen todos los
+   * Lo vendido por cada vendedor y su comisión (ventas completadas del rango). Si el negocio tiene
+   * rangos de comisión, cada vendedor gana el % del rango que alcanzó con lo vendido en el período,
+   * sobre todo lo vendido. Si no, es la suma de lo guardado en cada venta, con el porcentaje que
+   * tenía al vender. Salen todos los
    * vendedores activos (aunque no hayan vendido), los inactivos con ventas en el rango, y una
    * fila "Sin vendedor" si hubo ventas sin elegir quién atendió.
    */
   async vendedores(negocioId: string, { desde, hasta }: RangoReporte): Promise<ReporteVendedores> {
     const { inicio, fin } = rangoUtcDeDias(desde, hasta);
-    const [grupos, vendedores] = await Promise.all([
+    const [grupos, vendedores, rangosFilas] = await Promise.all([
       this.prisma.venta.groupBy({
         by: ['vendedorId'],
         where: { negocioId, estado: 'COMPLETADA', creadaEn: { gte: inicio, lt: fin } },
@@ -149,7 +154,14 @@ export class ReportesService {
         select: { id: true, nombre: true, comisionPct: true, activo: true },
         orderBy: { nombre: 'asc' },
       }),
+      this.prisma.rangoComision.findMany({
+        where: { negocioId },
+        select: { desde: true, comisionPct: true },
+        orderBy: { desde: 'asc' },
+      }),
     ]);
+    const rangos: RangoComision[] = rangosFilas;
+    const porRangos = rangos.length > 0;
     const deVendedor = new Map(grupos.map((g) => [g.vendedorId, g]));
     const fila = (
       g: (typeof grupos)[number] | undefined,
@@ -161,13 +173,27 @@ export class ReportesService {
 
     const filas: VentasDeVendedor[] = vendedores
       .filter((v) => v.activo || deVendedor.has(v.id))
-      .map((v) => ({
-        vendedorId: v.id,
-        nombre: v.nombre,
-        comisionPct: v.comisionPct,
-        activo: v.activo,
-        ...fila(deVendedor.get(v.id)),
-      }))
+      .map((v) => {
+        const datos = fila(deVendedor.get(v.id));
+        if (!porRangos) {
+          return {
+            vendedorId: v.id,
+            nombre: v.nombre,
+            comisionPct: v.comisionPct,
+            activo: v.activo,
+            ...datos,
+          };
+        }
+        const pct = porcentajePorRangos(datos.totalVendido, rangos);
+        return {
+          vendedorId: v.id,
+          nombre: v.nombre,
+          comisionPct: pct,
+          activo: v.activo,
+          ...datos,
+          comision: calcularComision(datos.totalVendido, pct),
+        };
+      })
       .sort((a, b) => b.totalVendido - a.totalVendido || a.nombre.localeCompare(b.nombre, 'es'));
     const sinVendedor = deVendedor.get(null);
     if (sinVendedor) {
@@ -177,12 +203,15 @@ export class ReportesService {
         comisionPct: null,
         activo: true,
         ...fila(sinVendedor),
+        comision: 0,
       });
     }
 
     return {
       desde,
       hasta,
+      modo: porRangos ? 'RANGOS' : 'FIJO',
+      rangos,
       vendedores: filas,
       totales: {
         cantidadVentas: filas.reduce((s, f) => s + f.cantidadVentas, 0),

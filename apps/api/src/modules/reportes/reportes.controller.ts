@@ -93,9 +93,21 @@ class TotalesVendedoresDto {
   @ApiProperty({ description: 'Centavos' }) comision: number;
 }
 
+class RangoComisionReporteDto {
+  @ApiProperty({ description: 'Centavos', example: 0 }) desde: number;
+  @ApiProperty({ description: 'Centésimas de punto', example: 300 }) comisionPct: number;
+}
+
 class ReporteVendedoresDto implements ReporteVendedores {
   @ApiProperty({ example: '2026-12-01' }) desde: string;
   @ApiProperty({ example: '2026-12-31' }) hasta: string;
+  @ApiProperty({
+    enum: ['RANGOS', 'FIJO'],
+    description:
+      'RANGOS: % del rango alcanzado en el período sobre todo lo vendido. FIJO: % de cada vendedor.',
+  })
+  modo: 'RANGOS' | 'FIJO';
+  @ApiProperty({ type: [RangoComisionReporteDto] }) rangos: RangoComisionReporteDto[];
   @ApiProperty({ type: [VentasDeVendedorDto] }) vendedores: VentasDeVendedorDto[];
   @ApiProperty({ type: TotalesVendedoresDto }) totales: TotalesVendedoresDto;
 }
