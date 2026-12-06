@@ -185,6 +185,18 @@ export async function imagenTicket(t: Omit<ReceiptProps, 'className'>): Promise<
   });
 }
 
+/**
+ * Copia la imagen del ticket para pegarla en WhatsApp (Ctrl+V). El permiso de copiar se pide
+ * en el mismo clic: se le pasa la promesa de la imagen a `ClipboardItem` en vez de esperarla
+ * antes, porque si se espera el navegador ya no lo cuenta como un clic y no copia nada.
+ */
+export async function copiarTicket(t: Omit<ReceiptProps, 'className'>): Promise<void> {
+  if (typeof ClipboardItem === 'undefined' || typeof navigator.clipboard.write !== 'function') {
+    throw new Error('Este navegador no deja copiar imágenes.');
+  }
+  await navigator.clipboard.write([new ClipboardItem({ 'image/png': imagenTicket(t) })]);
+}
+
 export type ResultadoCompartir = 'compartido' | 'cancelado' | 'copiado' | 'descargado';
 
 /**

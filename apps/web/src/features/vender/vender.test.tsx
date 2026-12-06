@@ -551,4 +551,41 @@ describe('Compartir el ticket', () => {
     const dibujado = lienzo.fillText.mock.calls.map(([letra]) => letra as string).join('');
     expect(dibujado).toContain('RD$150.50');
   });
+
+  it('copia la imagen del ticket pidiendo el permiso en el mismo clic', async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      scale: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      measureText: () => ({ width: 9 }),
+      setLineDash: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((listo) => {
+      listo(new Blob(['png'], { type: 'image/png' }));
+    });
+    // ClipboardItem guarda lo que recibe, para ver que la imagen llegó como promesa.
+    class ItemFalso {
+      constructor(readonly datos: Record<string, Promise<Blob> | Blob>) {}
+    }
+    vi.stubGlobal('ClipboardItem', ItemFalso);
+    const write = vi.fn((_items: ItemFalso[]) => Promise.resolve());
+    vi.spyOn(navigator.clipboard, 'write').mockImplementation(
+      write as unknown as Clipboard['write'],
+    );
+    apiVentas('CAJERO');
+    renderApp('/ventas/venta-1');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Copiar imagen del ticket' }));
+
+    expect(await screen.findByText(/Imagen copiada/)).toBeInTheDocument();
+    expect(write).toHaveBeenCalledTimes(1);
+    const imagen = write.mock.calls[0]?.[0][0]?.datos['image/png'];
+    expect(imagen).toBeInstanceOf(Promise);
+    expect((await imagen)?.type).toBe('image/png');
+  });
 });

@@ -1,11 +1,11 @@
 import { formatRD, numeroVenta } from '@cuadre/shared';
-import { CircleCheck, MessageCircle, Plus, Printer } from 'lucide-react';
+import { CircleCheck, Copy, MessageCircle, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { Aviso, Button, Encabezado, Input, Receipt, Sheet } from '../../components/ui';
 import { useSesion } from '../auth/sesion';
 import { useNegocio } from '../negocio/negocio-api';
-import { compartirTicket, type ResultadoCompartir } from './imagen-ticket';
+import { compartirTicket, copiarTicket, type ResultadoCompartir } from './imagen-ticket';
 import { propsTicket } from './ticket';
 import { useAnularVenta, useVenta } from './ventas-api';
 
@@ -80,6 +80,7 @@ export function VentaPage() {
   const [anulando, setAnulando] = useState(false);
   const [compartiendo, setCompartiendo] = useState(false);
   const [compartido, setCompartido] = useState<ResultadoCompartir | 'error' | null>(null);
+  const [copia, setCopia] = useState<'copiando' | 'copiada' | 'error' | null>(null);
 
   if (venta.isError) {
     return (
@@ -142,6 +143,7 @@ export function VentaPage() {
           onClick={() => {
             setCompartiendo(true);
             setCompartido(null);
+            setCopia(null);
             compartirTicket(propsTicket(v, negocio))
               .then(setCompartido)
               .catch(() => {
@@ -155,7 +157,36 @@ export function VentaPage() {
           <MessageCircle size={20} strokeWidth={1.75} aria-hidden />
           {compartiendo ? 'Preparando la imagen…' : 'Compartir por WhatsApp'}
         </Button>
+        <Button
+          variant="secondary"
+          disabled={copia === 'copiando'}
+          onClick={() => {
+            setCopia('copiando');
+            setCompartido(null);
+            copiarTicket(propsTicket(v, negocio))
+              .then(() => {
+                setCopia('copiada');
+              })
+              .catch(() => {
+                setCopia('error');
+              });
+          }}
+        >
+          <Copy size={20} strokeWidth={1.75} aria-hidden />
+          {copia === 'copiando' ? 'Copiando…' : 'Copiar imagen del ticket'}
+        </Button>
         <div aria-live="polite">
+          {copia === 'copiada' && (
+            <Aviso tipo="exito">
+              Imagen copiada. Abre el chat en WhatsApp y pégala con Ctrl+V (en el celular, deja el
+              dedo en el cuadro de mensaje y toca Pegar).
+            </Aviso>
+          )}
+          {copia === 'error' && (
+            <Aviso tipo="error">
+              Este navegador no dejó copiar la imagen. Usa «Compartir por WhatsApp».
+            </Aviso>
+          )}
           {compartido === 'copiado' && (
             <Aviso tipo="exito">
               Copiamos la imagen del ticket (y la descargamos). Abre el chat en WhatsApp y pégala
