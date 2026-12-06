@@ -88,6 +88,33 @@ describe('VentasService.crear', () => {
     );
   });
 
+  it('cobra el precio cambiado en la línea y guarda el normal en precioLista', async () => {
+    const { service, tx } = crear();
+    await service.crear(CAJERO, {
+      items: [{ productoId: 'p1', cantidad: 2, precioUnit: 4720 }],
+      metodoPago: 'TARJETA',
+    });
+
+    const [[{ data }]] = tx.venta.create.mock.calls as [
+      [{ data: { total: number; items: { create: Record<string, unknown>[] } } }],
+    ];
+    // 2 × 47.20 con ITBIS incluido = 94.40.
+    expect(data.total).toBe(9440);
+    expect(data.items.create[0]).toMatchObject({ precioUnit: 4720, precioLista: 5900 });
+  });
+
+  it('si el precio enviado es el mismo del catálogo no lo marca como cambiado', async () => {
+    const { service, tx } = crear();
+    await service.crear(CAJERO, {
+      items: [{ productoId: 'p1', cantidad: 1, precioUnit: 5900 }],
+      metodoPago: 'TARJETA',
+    });
+    const [[{ data }]] = tx.venta.create.mock.calls as [
+      [{ data: { items: { create: Record<string, unknown>[] } } }],
+    ];
+    expect(data.items.create[0]).toMatchObject({ precioUnit: 5900, precioLista: null });
+  });
+
   it('no vende con la caja cerrada', async () => {
     const { service, tx } = crear({ cajaAbierta: false });
     expect(

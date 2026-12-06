@@ -191,6 +191,8 @@ model VentaItem {
   nombre     String // copia del nombre al momento de la venta
   cantidad   Int
   precioUnit Int
+  /// Precio del catálogo cuando se cobró otro (precio cambiado al vender); null si se cobró el normal.
+  precioLista Int?
   itbis      Int
   total      Int
   /// Costo unitario del producto al momento de vender (para la ganancia estimada); null si no tenía.

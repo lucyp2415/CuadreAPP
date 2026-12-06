@@ -24,7 +24,14 @@ class VentaItemDto implements VentaItemDatos {
   productoId: string | null;
   @ApiProperty({ example: 'Refresco Rojo 20 oz' }) nombre: string;
   @ApiProperty({ example: 2 }) cantidad: number;
-  @ApiProperty({ description: 'Centavos', example: 5900 }) precioUnit: number;
+  @ApiProperty({ description: 'Precio cobrado por unidad, en centavos', example: 5900 })
+  precioUnit: number;
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Precio normal del catálogo si se cobró otro (precio especial); si no, `null`',
+  })
+  precioLista: number | null;
   @ApiProperty({ description: 'ITBIS de la línea en centavos', example: 1800 }) itbis: number;
   @ApiProperty({ description: 'Importe de la línea con ITBIS, en centavos', example: 11800 })
   total: number;

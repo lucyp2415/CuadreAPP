@@ -53,6 +53,7 @@ const VENTA_DETALLE_SELECT = {
       nombre: true,
       cantidad: true,
       precioUnit: true,
+      precioLista: true,
       itbis: true,
       total: true,
     },
@@ -166,6 +167,7 @@ export class VentasService {
               nombre: l.nombre,
               cantidad: l.cantidad,
               precioUnit: l.precioUnit,
+              precioLista: lineas[i]?.precioLista ?? null,
               itbis: l.itbis,
               total: l.total,
               costoUnit: lineas[i]?.costoUnit ?? null,
@@ -284,7 +286,13 @@ export class VentasService {
     negocioId: string,
     datos: CrearVenta,
     permitirSinStock: boolean,
-  ): Promise<(LineaConPrecio & { productoId: string | null; costoUnit: number | null })[]> {
+  ): Promise<
+    (LineaConPrecio & {
+      productoId: string | null;
+      costoUnit: number | null;
+      precioLista: number | null;
+    })[]
+  > {
     const porProducto = new Map<string, number>();
     for (const item of datos.items) {
       if ('productoId' in item) {
@@ -334,11 +342,14 @@ export class VentasService {
         const p = porId.get(item.productoId);
         if (!p) throw new Error('Producto validado que desapareció');
         const tasa: TasaItbis = p.itbis === 18 ? 18 : 0;
+        // Precio cambiado al vender (dueño o cajero): se cobra ese y se guarda el normal.
+        const cambiado = item.precioUnit !== undefined && item.precioUnit !== p.precio;
         return {
           productoId: p.id,
           nombre: p.nombre,
           cantidad: item.cantidad,
-          precioUnit: p.precio,
+          precioUnit: cambiado ? (item.precioUnit ?? p.precio) : p.precio,
+          precioLista: cambiado ? p.precio : null,
           costoUnit: p.costo,
           tasa,
         };
@@ -348,6 +359,7 @@ export class VentasService {
         nombre: item.nombre,
         cantidad: item.cantidad,
         precioUnit: item.precioUnit,
+        precioLista: null,
         costoUnit: null,
         tasa: item.itbis,
       };

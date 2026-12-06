@@ -160,11 +160,17 @@ describe('Ventas (e2e)', () => {
       expect(mal.body).toMatchObject({ message: 'El descuento no puede pasar de 100 %.' });
     });
 
-    it('el precio lo pone el backend, no el cliente', async () => {
+    it('el precio lo pone el backend salvo el precio especial explícito (ver precio-especial)', async () => {
       const caro = await crearProducto(dueno, { nombre: 'Whisky', precio: 250000 });
+      // Ni totales ni campos inventados: solo `precioUnit`, que queda registrado como precio especial.
       await vender(dueno, {
-        items: [{ productoId: caro.id, cantidad: 1, precioUnit: 1 }],
+        items: [{ productoId: caro.id, cantidad: 1, precio: 1 }],
         metodoPago: 'TARJETA',
+      }).expect(400);
+      await vender(dueno, {
+        items: [{ productoId: caro.id, cantidad: 1 }],
+        metodoPago: 'TARJETA',
+        total: 1,
       }).expect(400);
       const res = await vender(dueno, {
         items: [{ productoId: caro.id, cantidad: 1 }],

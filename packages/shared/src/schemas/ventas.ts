@@ -17,15 +17,20 @@ const cantidadVentaSchema = z
   .max(EXISTENCIAS_MAXIMAS, 'Esa cantidad es demasiado grande.');
 
 /**
- * Línea de una venta. Con `productoId`, el precio, el ITBIS y el nombre los pone el backend
- * desde la BD (el cliente no decide el precio). Sin `productoId` es una "venta libre": un monto
- * escrito a mano, con su ITBIS.
+ * Línea de una venta. Con `productoId`, el ITBIS y el nombre los pone el backend desde la BD, y
+ * también el precio, salvo que se cambie a mano en esta venta (`precioUnit`, p. ej. precio
+ * especial a un cliente o al por mayor): entonces se cobra ese y se guarda el normal en
+ * `precioLista`. Sin `productoId` es una "venta libre": un monto escrito a mano, con su ITBIS.
  */
 export const lineaVentaSchema = z.union(
   [
     z.strictObject({
       productoId: z.string().trim().min(1).max(40),
       cantidad: cantidadVentaSchema,
+      /** Precio por unidad cambiado para esta venta (mismo criterio de ITBIS que el catálogo). */
+      precioUnit: centavosSchema('Escribe el precio.')
+        .min(1, 'El precio tiene que ser mayor que cero.')
+        .optional(),
     }),
     z.strictObject({
       nombre: textoRequerido('Escribe qué vendiste.', 80).default(NOMBRE_VENTA_LIBRE),
@@ -244,7 +249,10 @@ export interface VentaItemDatos {
   productoId: string | null;
   nombre: string;
   cantidad: number;
+  /** Precio cobrado por unidad. */
   precioUnit: number;
+  /** Precio normal del catálogo si en esta venta se cobró otro; `null` si se cobró el normal. */
+  precioLista: number | null;
   /** ITBIS de la línea en centavos. */
   itbis: number;
   total: number;
