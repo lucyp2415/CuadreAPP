@@ -100,7 +100,7 @@ function LineaDelCarrito({
       {linea.precioLista !== null && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {cambiado && (
-            <span className="rounded-sm bg-brand-soft px-2 py-0.5 text-nota text-brand-ink">
+            <span className="rounded-sm bg-brand-soft px-2 py-0.5 text-sm text-brand-ink">
               Precio especial · normal {formatRD(linea.precioLista)}
             </span>
           )}
