@@ -63,13 +63,11 @@ export function VentasPorVendedor({
                 </span>
                 <span className="flex items-baseline justify-between gap-3 text-sm text-ink-muted tabular">
                   <span>
-                    {v.vendedorId === null
+                    {v.vendedorId === null || datos.modo !== 'RANGOS'
                       ? 'Sin comisión'
-                      : datos.modo === 'RANGOS'
-                        ? `Comisión (rango del ${formatPorcentaje(v.comisionPct ?? 0)})`
-                        : `Comisión (${formatPorcentaje(v.comisionPct ?? 0)})`}
+                      : `Comisión (rango del ${formatPorcentaje(v.comisionPct ?? 0)})`}
                   </span>
-                  {v.vendedorId !== null && (
+                  {v.vendedorId !== null && datos.modo === 'RANGOS' && (
                     <span className="text-cuerpo font-semibold text-ink">
                       {formatRD(v.comision)}
                     </span>
@@ -83,10 +81,12 @@ export function VentasPorVendedor({
               <dt className="text-cuerpo">Total vendido</dt>
               <dd className="font-bold tabular">{formatRD(datos.totales.totalVendido)}</dd>
             </div>
-            <div className="flex items-baseline justify-between gap-3">
-              <dt className="text-cuerpo font-bold">Total de comisiones</dt>
-              <dd className="text-titulo-2 tabular">{formatRD(datos.totales.comision)}</dd>
-            </div>
+            {datos.modo === 'RANGOS' && (
+              <div className="flex items-baseline justify-between gap-3">
+                <dt className="text-cuerpo font-bold">Total de comisiones</dt>
+                <dd className="text-titulo-2 tabular">{formatRD(datos.totales.comision)}</dd>
+              </div>
+            )}
           </dl>
           {datos.modo === 'RANGOS' ? (
             <div className="flex flex-col gap-2 text-sm text-ink-muted">
@@ -102,9 +102,11 @@ export function VentasPorVendedor({
             </div>
           ) : (
             <p className="text-sm text-ink-muted">
-              La comisión es un porcentaje del total de cada venta. Si cambias el porcentaje de
-              alguien, sus ventas anteriores conservan el que tenían. Las ventas anuladas no
-              cuentan.
+              Todavía no tienes rangos de comisión, así que aquí solo ves lo vendido. Las ventas
+              anuladas no cuentan.{' '}
+              <Link to="/ajustes/comisiones" className="font-semibold text-brand-ink underline">
+                Poner los rangos de comisión
+              </Link>
             </p>
           )}
         </>

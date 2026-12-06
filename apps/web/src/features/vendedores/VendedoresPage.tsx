@@ -1,17 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  comisionPorcentajeSchema,
-  crearVendedorSchema,
-  formatPorcentaje,
-  type Vendedor,
-} from '@cuadre/shared';
+import { crearVendedorSchema, formatCedula, formatTelefono, type Vendedor } from '@cuadre/shared';
 import { ChevronRight, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { z } from 'zod';
 import { Aviso, Badge, Button, Encabezado, Input, Sheet, Switch } from '../../components/ui';
-import { leerPorcentaje } from './leer';
 import {
   useActualizarVendedor,
   useCrearVendedor,
@@ -19,17 +13,8 @@ import {
   useVendedores,
 } from './vendedores-api';
 
-interface Valores {
-  nombre: string;
-  comision: string;
-  activo: boolean;
-}
-
-const formSchema = z.object({
-  nombre: crearVendedorSchema.shape.nombre,
-  comision: z.string().transform(leerPorcentaje).pipe(comisionPorcentajeSchema),
-  activo: z.boolean(),
-});
+const formSchema = crearVendedorSchema.extend({ activo: z.boolean() });
+type Valores = z.input<typeof formSchema>;
 type Datos = z.output<typeof formSchema>;
 /** Agregar (sin `vendedor`) o editar un vendedor. */
 function VendedorSheet({
@@ -57,10 +42,12 @@ function VendedorSheet({
     values: vendedor
       ? {
           nombre: vendedor.nombre,
-          comision: String((vendedor.comisionPct ?? 0) / 100),
+          cedula: vendedor.cedula ? formatCedula(vendedor.cedula) : '',
+          telefono: vendedor.telefono ? formatTelefono(vendedor.telefono) : '',
+          direccion: vendedor.direccion ?? '',
           activo: vendedor.activo,
         }
-      : { nombre: '', comision: '', activo: true },
+      : { nombre: '', cedula: '', telefono: '', direccion: '', activo: true },
   });
 
   const cerrar = () => {
@@ -86,10 +73,16 @@ function VendedorSheet({
         noValidate
         className="flex flex-col gap-4"
         onSubmit={(e) => {
-          void handleSubmit(({ nombre, comision: comisionPorcentaje, activo }) => {
+          void handleSubmit(({ activo, ...ficha }) => {
+            const datos = {
+              nombre: ficha.nombre,
+              cedula: ficha.cedula ?? null,
+              telefono: ficha.telefono ?? null,
+              direccion: ficha.direccion ?? null,
+            };
             if (vendedor) {
               actualizar.mutate(
-                { id: vendedor.id, nombre, comisionPorcentaje, activo },
+                { id: vendedor.id, ...datos, activo },
                 {
                   onSuccess: (v) => {
                     cerrar();
@@ -102,15 +95,12 @@ function VendedorSheet({
                 },
               );
             } else {
-              crear.mutate(
-                { nombre, comisionPorcentaje },
-                {
-                  onSuccess: (v) => {
-                    cerrar();
-                    onGuardado(`Agregamos a ${v.nombre}. Ya puedes elegirlo al vender.`);
-                  },
+              crear.mutate(datos, {
+                onSuccess: (v) => {
+                  cerrar();
+                  onGuardado(`Agregamos a ${v.nombre}. Ya puedes elegirlo al vender.`);
                 },
-              );
+              });
             }
           })(e);
         }}
@@ -122,18 +112,31 @@ function VendedorSheet({
           {...register('nombre')}
         />
         <Input
-          label="Comisión (%)"
-          inputMode="decimal"
+          label="Cédula (opcional)"
+          inputMode="numeric"
           autoComplete="off"
-          placeholder="Ej.: 5"
-          hint={
-            vendedor
-              ? 'Sobre el total de cada venta. Si la cambias, vale para las ventas de ahora en adelante.'
-              : 'Sobre el total de cada venta que atienda. Pon 0 si no gana comisión.'
-          }
-          error={errors.comision?.message}
-          {...register('comision')}
+          placeholder="001-1234567-8"
+          error={errors.cedula?.message}
+          {...register('cedula')}
         />
+        <Input
+          label="Teléfono (opcional)"
+          type="tel"
+          inputMode="tel"
+          autoComplete="off"
+          placeholder="809-555-0123"
+          error={errors.telefono?.message}
+          {...register('telefono')}
+        />
+        <Input
+          label="Dirección (opcional)"
+          autoComplete="off"
+          error={errors.direccion?.message}
+          {...register('direccion')}
+        />
+        <p className="text-sm text-ink-muted">
+          La comisión se calcula con los rangos de Ajustes → Comisión por rangos de venta.
+        </p>
         {vendedor && (
           <Controller
             control={control}
@@ -185,12 +188,11 @@ export function VendedoresPage() {
         vendió cada uno y su comisión. No necesitan cuenta para entrar a Cuadre.
       </p>
 
-      {(rangos.data?.length ?? 0) > 0 && (
+      {rangos.data?.length === 0 && (
         <Aviso tipo="exito">
-          Usas comisión por rangos: la comisión sale de lo vendido en el mes y el % de cada
-          vendedora no se usa.{' '}
+          Todavía no tienes rangos de comisión: sin ellos, Reportes no calcula comisiones.{' '}
           <Link to="/ajustes/comisiones" className="font-semibold underline">
-            Ver los rangos
+            Poner los rangos
           </Link>
         </Aviso>
       )}
@@ -220,7 +222,12 @@ export function VendedoresPage() {
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-cuerpo font-semibold">{v.nombre}</span>
                   <span className="text-sm text-ink-muted tabular">
-                    Comisión {formatPorcentaje(v.comisionPct ?? 0)}
+                    {[
+                      v.cedula ? `Cédula ${formatCedula(v.cedula)}` : null,
+                      v.telefono ? formatTelefono(v.telefono) : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || 'Sin cédula ni teléfono'}
                   </span>
                 </span>
                 {!v.activo && <Badge variant="vencido">Desactivado</Badge>}

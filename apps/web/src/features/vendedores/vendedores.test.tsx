@@ -1,3 +1,4 @@
+import type { Vendedor } from '@cuadre/shared';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +12,14 @@ import {
   sesionDe,
 } from '../../test/api-falsa';
 
-const MARIA = { id: 'ven-1', nombre: 'María', comisionPct: 500, activo: true };
+const MARIA = {
+  id: 'ven-1',
+  nombre: 'María',
+  cedula: '00112345678',
+  telefono: '8095550123',
+  direccion: 'Calle Duarte #12',
+  activo: true,
+};
 
 describe('Vendedores', () => {
   beforeEach(() => {
@@ -22,16 +30,23 @@ describe('Vendedores', () => {
     vi.unstubAllGlobals();
   });
 
-  it('el dueño llega desde Ajustes, agrega una vendedora con su comisión y la edita', async () => {
+  it('el dueño llega desde Ajustes, registra una vendedora con su ficha y la edita', async () => {
     const usuario = userEvent.setup();
-    let lista = [MARIA];
+    let lista: Vendedor[] = [MARIA];
     const fetch = apiFalsa({
       'POST /auth/refresh': () => json(200, sesionDe('DUENO')),
       'GET /negocio': () => json(200, NEGOCIO),
       'GET /vendedores': () => json(200, lista),
       'GET /comisiones/rangos': () => json(200, []),
       'POST /vendedores': () => {
-        const ana = { id: 'ven-2', nombre: 'Ana', comisionPct: 250, activo: true };
+        const ana = {
+          id: 'ven-2',
+          nombre: 'Ana',
+          cedula: '40212345678',
+          telefono: null,
+          direccion: null,
+          activo: true,
+        };
         lista = [...lista, ana];
         return json(201, ana);
       },
@@ -39,32 +54,38 @@ describe('Vendedores', () => {
     });
     renderApp('/ajustes');
 
-    await usuario.click(await screen.findByRole('link', { name: /Vendedores y comisiones/ }));
-    expect(await screen.findByText('Comisión 5 %')).toBeInTheDocument();
+    await usuario.click(await screen.findByRole('link', { name: /Vendedores/ }));
+    expect(await screen.findByText('Cédula 001-1234567-8 · 809-555-0123')).toBeInTheDocument();
+    // Sin rangos, avisa que no se calculan comisiones.
+    expect(screen.getByRole('link', { name: 'Poner los rangos' })).toBeInTheDocument();
 
     await usuario.click(screen.getByRole('button', { name: 'Agregar' }));
     const hoja = screen.getByRole('dialog', { name: 'Agregar vendedor' });
+    expect(within(hoja).queryByLabelText(/Comisión/)).not.toBeInTheDocument();
     await usuario.type(within(hoja).getByLabelText('Nombre'), 'Ana');
-    await usuario.type(within(hoja).getByLabelText('Comisión (%)'), '150');
+    await usuario.type(within(hoja).getByLabelText('Cédula (opcional)'), '402-123');
     await usuario.click(screen.getByRole('button', { name: 'Agregar vendedor' }));
     expect(
-      await within(hoja).findByText('La comisión no puede pasar de 100 %.'),
+      await within(hoja).findByText('La cédula lleva 11 dígitos, como 001-1234567-8.'),
     ).toBeInTheDocument();
 
-    await usuario.clear(within(hoja).getByLabelText('Comisión (%)'));
-    await usuario.type(within(hoja).getByLabelText('Comisión (%)'), '2,5');
+    await usuario.clear(within(hoja).getByLabelText('Cédula (opcional)'));
+    await usuario.type(within(hoja).getByLabelText('Cédula (opcional)'), '402-1234567-8');
     await usuario.click(screen.getByRole('button', { name: 'Agregar vendedor' }));
     expect(
       await screen.findByText('Agregamos a Ana. Ya puedes elegirlo al vender.'),
     ).toBeInTheDocument();
     expect(cuerpoEnviado(fetch, 'POST /vendedores')).toEqual({
       nombre: 'Ana',
-      comisionPorcentaje: 2.5,
+      cedula: '40212345678',
+      telefono: null,
+      direccion: null,
     });
 
     await usuario.click(screen.getByRole('button', { name: /María/ }));
     const editar = screen.getByRole('dialog', { name: 'Editar a María' });
-    expect(within(editar).getByLabelText('Comisión (%)')).toHaveValue('5');
+    expect(within(editar).getByLabelText('Cédula (opcional)')).toHaveValue('001-1234567-8');
+    expect(within(editar).getByLabelText('Teléfono (opcional)')).toHaveValue('809-555-0123');
     await usuario.click(within(editar).getByRole('switch', { name: 'Atiende en la tienda' }));
     await usuario.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(
@@ -72,12 +93,13 @@ describe('Vendedores', () => {
     ).toBeInTheDocument();
     expect(cuerpoEnviado(fetch, 'PATCH /vendedores/ven-1')).toEqual({
       nombre: 'María',
-      comisionPorcentaje: 5,
+      cedula: '00112345678',
+      telefono: '8095550123',
+      direccion: 'Calle Duarte #12',
       activo: false,
     });
   });
-
-  it('el reporte muestra lo vendido y la comisión de cada vendedor', async () => {
+  it('sin rangos, el reporte muestra lo vendido por cada vendedor y no calcula comisión', async () => {
     apiFalsa({
       'POST /auth/refresh': () => json(200, sesionDe('DUENO')),
       'GET /reportes/resumen': () =>
@@ -95,17 +117,17 @@ describe('Vendedores', () => {
         json(200, {
           desde: '2026-12-01',
           hasta: '2026-12-05',
-          modo: 'FIJO',
+          modo: 'SIN_RANGOS',
           rangos: [],
           vendedores: [
             {
               vendedorId: 'ven-1',
               nombre: 'María',
-              comisionPct: 500,
+              comisionPct: null,
               activo: true,
               cantidadVentas: 2,
               totalVendido: 168000,
-              comision: 8400,
+              comision: 0,
             },
             {
               vendedorId: null,
@@ -117,7 +139,7 @@ describe('Vendedores', () => {
               comision: 0,
             },
           ],
-          totales: { cantidadVentas: 3, totalVendido: 221333, comision: 8400 },
+          totales: { cantidadVentas: 3, totalVendido: 221333, comision: 0 },
         }),
     });
     renderApp('/reportes?desde=2026-12-01&hasta=2026-12-05');
@@ -125,13 +147,14 @@ describe('Vendedores', () => {
     const lista = await screen.findByRole('list', { name: 'Ventas por vendedor' });
     const [maria, sin] = within(lista).getAllByRole('listitem');
     expect(maria).toHaveTextContent('María (2 ventas)RD$ 1,680.00');
-    expect(maria).toHaveTextContent('Comisión (5 %)RD$ 84.00');
+    expect(maria).toHaveTextContent('Sin comisión');
     expect(sin).toHaveTextContent('Sin vendedor (1 venta)RD$ 533.33');
     expect(sin).toHaveTextContent('Sin comisión');
     const seccion = screen.getByRole('region', { name: 'Ventas por vendedor' });
-    expect(within(seccion).getByText('Total de comisiones').nextSibling).toHaveTextContent(
-      'RD$ 84.00',
-    );
+    expect(within(seccion).queryByText('Total de comisiones')).not.toBeInTheDocument();
+    expect(
+      within(seccion).getByRole('link', { name: 'Poner los rangos de comisión' }),
+    ).toBeInTheDocument();
   });
 
   it('el dueño arma los rangos de comisión y ve cómo queda la tabla', async () => {

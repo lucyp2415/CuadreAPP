@@ -89,7 +89,7 @@ function FormRangos({
       onSuccess: (guardados) => {
         setAviso(
           guardados.length === 0
-            ? 'Quitamos los rangos: cada vendedora vuelve a su % fijo.'
+            ? 'Quitamos los rangos: Reportes ya no calcula comisiones.'
             : 'Guardamos los rangos. Reportes ya calcula la comisión con ellos.',
         );
         setFilas(
@@ -212,7 +212,7 @@ function FormRangos({
             enviar([]);
           }}
         >
-          Quitar los rangos y usar el % fijo de cada vendedora
+          Quitar los rangos (sin comisiones)
         </Button>
       )}
     </div>

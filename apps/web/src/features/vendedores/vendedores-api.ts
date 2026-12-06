@@ -40,7 +40,7 @@ export function useActualizarVendedor() {
 
 const CLAVE_RANGOS = ['comisiones', 'rangos'] as const;
 
-/** Tabla de comisión por rangos (solo el dueño). Vacía = cada vendedor usa su % fijo. */
+/** Tabla de comisión por rangos (solo el dueño). Vacía = sin comisiones. */
 export function useRangosComision(activo = true) {
   return useQuery({
     queryKey: CLAVE_RANGOS,

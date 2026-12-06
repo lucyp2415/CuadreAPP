@@ -234,9 +234,9 @@ export function AjustesPage() {
         >
           <BadgePercent size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
           <span className="flex flex-1 flex-col">
-            <span className="text-cuerpo font-semibold">Vendedores y comisiones</span>
+            <span className="text-cuerpo font-semibold">Vendedores</span>
             <span className="text-sm text-ink-muted">
-              Quién atiende en la tienda y cuánto gana por venta
+              Quién atiende en la tienda: nombre, cédula y teléfono
             </span>
           </span>
           <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />

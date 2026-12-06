@@ -342,8 +342,22 @@ describe('Vender', () => {
     const fetch = apiVentas('CAJERO', {
       'GET /vendedores': () =>
         json(200, [
-          { id: 'ven-1', nombre: 'María', comisionPct: null, activo: true },
-          { id: 'ven-2', nombre: 'Ana', comisionPct: null, activo: true },
+          {
+            id: 'ven-1',
+            nombre: 'María',
+            cedula: null,
+            telefono: null,
+            direccion: null,
+            activo: true,
+          },
+          {
+            id: 'ven-2',
+            nombre: 'Ana',
+            cedula: null,
+            telefono: null,
+            direccion: null,
+            activo: true,
+          },
         ]),
     });
     renderApp('/vender');
