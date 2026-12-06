@@ -106,13 +106,13 @@ describe('crearVentaSchema', () => {
     });
   });
 
-  it('no deja mandar el precio de un producto del catálogo', () => {
-    expect(
-      crearVentaSchema.safeParse({
-        items: [{ productoId: 'p1', cantidad: 1, precioUnit: 1 }],
-        metodoPago: 'EFECTIVO',
-      }).success,
-    ).toBe(false);
+  it('un producto solo acepta precioUnit (precio especial) mayor que cero; nada de otros campos', () => {
+    const con = (item: Record<string, unknown>) =>
+      crearVentaSchema.safeParse({ items: [item], metodoPago: 'EFECTIVO' }).success;
+    expect(con({ productoId: 'p1', cantidad: 1, precioUnit: 4500 })).toBe(true);
+    expect(con({ productoId: 'p1', cantidad: 1, precioUnit: 0 })).toBe(false);
+    expect(con({ productoId: 'p1', cantidad: 1, precio: 4500 })).toBe(false);
+    expect(con({ productoId: 'p1', cantidad: 1, total: 4500 })).toBe(false);
   });
 
   it('exige al menos una línea y cliente para fiado', () => {
