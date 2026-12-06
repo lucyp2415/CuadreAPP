@@ -5,7 +5,8 @@ import { Link, useLocation, useParams } from 'react-router';
 import { Aviso, Button, Encabezado, Input, Receipt, Sheet } from '../../components/ui';
 import { useSesion } from '../auth/sesion';
 import { useNegocio } from '../negocio/negocio-api';
-import { enlaceWhatsApp, propsTicket } from './ticket';
+import { compartirTicket, type ResultadoCompartir } from './imagen-ticket';
+import { propsTicket } from './ticket';
 import { useAnularVenta, useVenta } from './ventas-api';
 
 const claseBoton =
@@ -77,6 +78,8 @@ export function VentaPage() {
   const venta = useVenta(id);
   const negocio = useNegocio().data;
   const [anulando, setAnulando] = useState(false);
+  const [compartiendo, setCompartiendo] = useState(false);
+  const [compartido, setCompartido] = useState<ResultadoCompartir | 'error' | null>(null);
 
   if (venta.isError) {
     return (
@@ -134,15 +137,40 @@ export function VentaPage() {
       )}
 
       <div className="mx-auto flex w-full max-w-xs flex-col gap-3 print:hidden">
-        <a
-          href={enlaceWhatsApp(v, negocio)}
-          target="_blank"
-          rel="noreferrer"
-          className={`${claseBoton} bg-brand text-on-brand hover:bg-brand-strong`}
+        <Button
+          disabled={compartiendo}
+          onClick={() => {
+            setCompartiendo(true);
+            setCompartido(null);
+            compartirTicket(propsTicket(v, negocio))
+              .then(setCompartido)
+              .catch(() => {
+                setCompartido('error');
+              })
+              .finally(() => {
+                setCompartiendo(false);
+              });
+          }}
         >
           <MessageCircle size={20} strokeWidth={1.75} aria-hidden />
-          Compartir por WhatsApp
-        </a>
+          {compartiendo ? 'Preparando la imagen…' : 'Compartir por WhatsApp'}
+        </Button>
+        <div aria-live="polite">
+          {compartido === 'copiado' && (
+            <Aviso tipo="exito">
+              Copiamos la imagen del ticket (y la descargamos). Abre el chat en WhatsApp y pégala
+              con Ctrl+V.
+            </Aviso>
+          )}
+          {compartido === 'descargado' && (
+            <Aviso tipo="exito">
+              Descargamos la imagen del ticket. Adjúntala en el chat de WhatsApp.
+            </Aviso>
+          )}
+          {compartido === 'error' && (
+            <Aviso tipo="error">No pudimos crear la imagen del ticket. Intenta de nuevo.</Aviso>
+          )}
+        </div>
         <Button
           variant="secondary"
           onClick={() => {

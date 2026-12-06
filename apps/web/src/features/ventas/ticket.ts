@@ -1,12 +1,5 @@
-import {
-  formatPorcentaje,
-  formatRD,
-  type NegocioDatos,
-  numeroVenta,
-  type VentaDatos,
-} from '@cuadre/shared';
+import type { NegocioDatos, VentaDatos } from '@cuadre/shared';
 import type { ReceiptProps } from '../../components/ui';
-import { formatFechaHora } from '../../lib/fechas';
 
 const METODO = {
   EFECTIVO: 'Efectivo',
@@ -42,37 +35,4 @@ export function propsTicket(
     cliente: venta.cliente?.nombre ?? null,
     anulada: venta.estado === 'ANULADA',
   };
-}
-
-/** Ticket en texto plano para compartir por WhatsApp (los asteriscos ponen negrita). */
-export function textoTicket(venta: VentaDatos, negocio: NegocioDatos): string {
-  const lineas = [
-    `*${negocio.nombre}*`,
-    ...(negocio.rnc ? [`RNC ${negocio.rnc}`] : []),
-    `Venta ${numeroVenta(venta.numero)} · ${formatFechaHora(new Date(venta.creadaEn))}`,
-    ...(venta.estado === 'ANULADA' ? ['*VENTA ANULADA*'] : []),
-    '',
-    ...venta.items.map((i) => `${String(i.cantidad)} × ${i.nombre} … ${formatRD(i.total)}`),
-    '',
-    `Subtotal: ${formatRD(venta.subtotal)}`,
-    ...(venta.descuento > 0
-      ? [`Descuento (${formatPorcentaje(venta.descuentoPct)}): ${formatRD(-venta.descuento)}`]
-      : []),
-    `ITBIS: ${formatRD(venta.itbis)}`,
-    `*Total: ${formatRD(venta.total)}*`,
-    `Pago: ${nombreMetodo(venta.metodoPago)}`,
-    ...(venta.metodoPago === 'MIXTO'
-      ? venta.pagos.map((p) => `  ${nombreMetodo(p.metodo)}: ${formatRD(p.monto)}`)
-      : []),
-    ...(venta.recibido !== null ? [`Efectivo: ${formatRD(venta.recibido)}`] : []),
-    ...(venta.devuelta !== null ? [`Devuelta: ${formatRD(venta.devuelta)}`] : []),
-    '',
-    'Gracias por su compra · Hecho con Cuadre',
-  ];
-  return lineas.join('\n');
-}
-
-/** Enlace `wa.me` con el ticket prellenado (la persona elige el chat). */
-export function enlaceWhatsApp(venta: VentaDatos, negocio: NegocioDatos): string {
-  return `https://wa.me/?text=${encodeURIComponent(textoTicket(venta, negocio))}`;
 }

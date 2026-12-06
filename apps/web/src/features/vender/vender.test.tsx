@@ -11,7 +11,6 @@ import {
   renderApp,
   sesionDe,
 } from '../../test/api-falsa';
-import { textoTicket } from '../ventas/ticket';
 import { useCarrito } from './carrito';
 
 function producto(datos: Partial<ProductoDatos> = {}): ProductoDatos {
@@ -144,10 +143,7 @@ describe('Vender', () => {
     expect(within(ticket).getByText('RD$ 18.00')).toBeInTheDocument();
     expect(within(ticket).getByText('RD$ 150.50')).toBeInTheDocument();
     expect(within(ticket).getByText('RD$ 49.50')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Compartir por WhatsApp' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
-    );
+    expect(screen.getByRole('button', { name: 'Compartir por WhatsApp' })).toBeEnabled();
     expect(useCarrito.getState().lineas).toEqual([]);
   });
 
@@ -271,13 +267,19 @@ describe('Vender', () => {
 
     const reparto = screen.getByRole('region', { name: 'Reparto del pago' });
     const confirmar = screen.getByRole('button', { name: 'Confirmar venta RD$ 150.50' });
-    // RD$ 100 en efectivo con el teclado; el resto, por transferencia con un toque.
-    await usuario.click(within(reparto).getByRole('button', { name: '1' }));
-    await usuario.click(within(reparto).getByRole('button', { name: '0' }));
-    await usuario.click(within(reparto).getByRole('button', { name: '0' }));
+    // Al elegir Combinado ya se puede escribir el monto con el teclado, sin tocar la casilla.
+    const monto = within(reparto).getByRole('group', { name: 'Monto en efectivo' });
+    expect(within(monto).getByRole('status')).toHaveFocus();
+    await usuario.keyboard('100');
     expect(within(reparto).getByText('Faltan RD$ 50.50 por repartir')).toBeInTheDocument();
     expect(confirmar).toBeDisabled();
     await usuario.click(within(reparto).getByRole('button', { name: /^Transferencia/ }));
+    // Al cambiar de método, la casilla nueva también toma el teclado.
+    expect(
+      within(within(reparto).getByRole('group', { name: 'Monto en transferencia' })).getByRole(
+        'status',
+      ),
+    ).toHaveFocus();
     await usuario.click(
       within(reparto).getByRole('button', { name: /Poner lo que falta en transferencia/ }),
     );
@@ -499,25 +501,54 @@ describe('Movimientos y anulación', () => {
   });
 });
 
-describe('textoTicket', () => {
-  it('arma el ticket para WhatsApp con ITBIS y devuelta', () => {
-    expect(textoTicket(VENTA, NEGOCIO)).toBe(
-      [
-        '*Colmado Doña Rosa*',
-        'Venta #0007 · 04/12/2026, 2:30 p. m.',
-        '',
-        '2 × Refresco Rojo … RD$ 118.00',
-        '1 × Arroz Libra … RD$ 32.50',
-        '',
-        'Subtotal: RD$ 132.50',
-        'ITBIS: RD$ 18.00',
-        '*Total: RD$ 150.50*',
-        'Pago: Efectivo',
-        'Efectivo: RD$ 200.00',
-        'Devuelta: RD$ 49.50',
-        '',
-        'Gracias por su compra · Hecho con Cuadre',
-      ].join('\n'),
+describe('Compartir el ticket', () => {
+  beforeEach(() => {
+    reiniciarSesion();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(navigator, 'canShare');
+    Reflect.deleteProperty(navigator, 'share');
+  });
+
+  it('comparte el ticket como imagen PNG (la persona elige WhatsApp)', async () => {
+    const usuario = userEvent.setup();
+    const lienzo = {
+      scale: vi.fn(),
+      fillRect: vi.fn(),
+      fillText: vi.fn(),
+      measureText: () => ({ width: 9 }),
+      setLineDash: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      stroke: vi.fn(),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(
+      lienzo as unknown as CanvasRenderingContext2D,
     );
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((listo) => {
+      listo(new Blob(['png'], { type: 'image/png' }));
+    });
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    apiVentas('CAJERO');
+    renderApp('/ventas/venta-1');
+
+    await usuario.click(await screen.findByRole('button', { name: 'Compartir por WhatsApp' }));
+
+    await waitFor(() => {
+      expect(share).toHaveBeenCalledTimes(1);
+    });
+    const [{ files }] = share.mock.calls[0] as unknown as [{ files: File[] }];
+    expect(files).toHaveLength(1);
+    expect(files[0]?.name).toBe('ticket-0007.png');
+    expect(files[0]?.type).toBe('image/png');
+    // Lo que se dibuja es el ticket: el total aparece letra por letra en la imagen.
+    const dibujado = lienzo.fillText.mock.calls.map(([letra]) => letra as string).join('');
+    expect(dibujado).toContain('RD$150.50');
   });
 });
