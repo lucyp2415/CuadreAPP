@@ -369,8 +369,13 @@ describe('Vender', () => {
     const quien = await screen.findByRole('group', { name: '¿Quién atendió?' });
     expect(screen.getByText('Elige quién atendió para poder confirmar.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Confirmar venta/ })).toBeDisabled();
+    // Junto al botón también dice por qué no deja confirmar.
+    expect(screen.getByText('Para confirmar, elige arriba quién atendió.')).toBeInTheDocument();
 
     await usuario.click(within(quien).getByRole('radio', { name: 'Ana' }));
+    expect(
+      screen.queryByText('Para confirmar, elige arriba quién atendió.'),
+    ).not.toBeInTheDocument();
     await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 59.00' }));
 
     await screen.findByRole('heading', { name: '¡Venta registrada!' });

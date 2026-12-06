@@ -275,6 +275,20 @@ export function CobroPage() {
       {crear.isError && <Aviso tipo="error">{crear.error.message}</Aviso>}
 
       <BarraAccion>
+        {/* Por qué no se puede confirmar, junto al botón (si no, el aviso queda arriba y no se ve). */}
+        <p aria-live="polite" className="text-sm font-semibold text-danger-ink empty:hidden">
+          {faltaVendedor
+            ? 'Para confirmar, elige arriba quién atendió.'
+            : faltaCliente
+              ? 'Para fiar, elige el cliente.'
+              : falta
+                ? 'El efectivo recibido no alcanza para el total.'
+                : mixtoIncompleto
+                  ? 'Reparte todo el total entre los métodos del pago combinado.'
+                  : errorDescuento !== undefined
+                    ? 'Revisa el descuento.'
+                    : null}
+        </p>
         <Button
           variant="cobrar"
           block
