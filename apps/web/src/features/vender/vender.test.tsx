@@ -68,6 +68,7 @@ const VENTA: VentaDatos = {
       nombre: 'Refresco Rojo',
       cantidad: 2,
       precioUnit: 5900,
+      precioLista: null,
       itbis: 1800,
       total: 11800,
     },
@@ -77,6 +78,7 @@ const VENTA: VentaDatos = {
       nombre: 'Arroz Libra',
       cantidad: 1,
       precioUnit: 3250,
+      precioLista: null,
       itbis: 0,
       total: 3250,
     },
@@ -147,6 +149,36 @@ describe('Vender', () => {
       expect.stringMatching(/^https:\/\/wa\.me\/\?text=/),
     );
     expect(useCarrito.getState().lineas).toEqual([]);
+  });
+
+  it('el cajero cambia el precio de una línea y la venta lo envía', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiVentas('CAJERO');
+    renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(screen.getByRole('button', { name: /Carrito \(2\)/ }));
+    const hoja = screen.getByRole('dialog', { name: /Carrito/ });
+    await usuario.click(
+      within(hoja).getByRole('button', { name: 'Cambiar precio de Refresco Rojo' }),
+    );
+    await usuario.click(within(hoja).getByRole('button', { name: '5' }));
+    await usuario.click(within(hoja).getByRole('button', { name: '0' }));
+    await usuario.click(within(hoja).getByRole('button', { name: 'Usar RD$ 50.00 c/u' }));
+
+    expect(within(hoja).getByText('Precio especial · normal RD$ 59.00')).toBeInTheDocument();
+    await usuario.click(within(hoja).getByRole('button', { name: 'Cobrar RD$ 100.00' }));
+    await usuario.click(await screen.findByRole('radio', { name: 'Tarjeta' }));
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar venta RD$ 100.00' }));
+
+    await screen.findByRole('heading', { name: '¡Venta registrada!' });
+    expect(cuerpoEnviado(fetch, 'POST /ventas')).toEqual({
+      items: [{ productoId: 'prod-1', cantidad: 2, precioUnit: 5000 }],
+      metodoPago: 'TARJETA',
+      recibido: null,
+    });
   });
 
   it('agrega una venta libre y cobra con tarjeta sin devuelta', async () => {

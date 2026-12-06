@@ -1,5 +1,5 @@
 import { formatRD } from '@cuadre/shared';
-import { Minus, PackageOpen, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react';
+import { Minus, PackageOpen, Pencil, Plus, Search, ShoppingCart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
@@ -21,7 +21,7 @@ import { AvisoCajaCerrada } from '../caja/AvisoCajaCerrada';
 import { useCajaActual } from '../caja/caja-api';
 import { useCategorias, useProductos } from '../inventario/inventario-api';
 import { useNegocio } from '../negocio/negocio-api';
-import { articulosDe, type LineaCarrito, totalesDe, useCarrito } from './carrito';
+import { articulosDe, type LineaCarrito, precioCambiado, totalesDe, useCarrito } from './carrito';
 
 function textoArticulos(n: number): string {
   return `${String(n)} ${n === 1 ? 'artículo' : 'artículos'}`;
@@ -82,8 +82,12 @@ function LineaDelCarrito({
   limite: number | null;
 }) {
   const cambiarCantidad = useCarrito((s) => s.cambiarCantidad);
+  const cambiarPrecio = useCarrito((s) => s.cambiarPrecio);
   const quitar = useCarrito((s) => s.quitar);
   const tope = limite !== null && linea.cantidad >= limite;
+  const [editando, setEditando] = useState(false);
+  const [nuevoPrecio, setNuevoPrecio] = useState(0);
+  const cambiado = precioCambiado(linea);
 
   return (
     <li className="flex flex-col gap-2 border-b border-line py-3 last:border-0">
@@ -93,6 +97,73 @@ function LineaDelCarrito({
           {formatRD(linea.precioUnit * linea.cantidad)}
         </span>
       </div>
+      {linea.precioLista !== null && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {cambiado && (
+            <span className="rounded-sm bg-brand-soft px-2 py-0.5 text-nota text-brand-ink">
+              Precio especial · normal {formatRD(linea.precioLista)}
+            </span>
+          )}
+          {!editando && (
+            <button
+              type="button"
+              aria-label={`Cambiar precio de ${linea.nombre}`}
+              onClick={() => {
+                setNuevoPrecio(0);
+                setEditando(true);
+              }}
+              className="flex min-h-12 items-center gap-1 text-etiqueta text-brand-ink underline underline-offset-4"
+            >
+              <Pencil size={16} strokeWidth={1.75} aria-hidden />
+              Cambiar precio
+            </button>
+          )}
+        </div>
+      )}
+      {editando && linea.precioLista !== null && (
+        <div className="flex flex-col gap-3 rounded-md border border-line bg-surface-sunken p-3">
+          <p className="text-sm text-ink-muted">
+            Precio normal: <span className="tabular">{formatRD(linea.precioLista)}</span> c/u.
+            Escribe el precio por unidad para esta venta.
+          </p>
+          <MoneyInput
+            label={`Nuevo precio por unidad de ${linea.nombre}`}
+            value={nuevoPrecio}
+            onChange={setNuevoPrecio}
+          />
+          <Button
+            block
+            disabled={nuevoPrecio <= 0}
+            onClick={() => {
+              cambiarPrecio(linea.clave, nuevoPrecio);
+              setEditando(false);
+            }}
+          >
+            Usar {formatRD(nuevoPrecio)} c/u
+          </Button>
+          {cambiado && (
+            <Button
+              variant="secondary"
+              block
+              onClick={() => {
+                cambiarPrecio(linea.clave, linea.precioLista ?? linea.precioUnit);
+                setEditando(false);
+              }}
+            >
+              Volver al precio normal
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            block
+            onClick={() => {
+              setEditando(false);
+            }}
+          >
+            Cancelar
+          </Button>
+        </div>
+      )}
       <div className="flex items-center gap-2">
         <button
           type="button"

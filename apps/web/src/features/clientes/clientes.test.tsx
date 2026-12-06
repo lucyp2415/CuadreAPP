@@ -306,6 +306,7 @@ describe('Clientes y fiado', () => {
           nombre: 'Salami',
           cantidad: 1,
           precioUnit: 18500,
+          precioLista: null,
           itbis: 0,
           total: 18500,
         },

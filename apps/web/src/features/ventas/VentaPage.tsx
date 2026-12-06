@@ -1,4 +1,4 @@
-import { numeroVenta } from '@cuadre/shared';
+import { formatRD, numeroVenta } from '@cuadre/shared';
 import { CircleCheck, MessageCircle, Plus, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
@@ -92,6 +92,7 @@ export function VentaPage() {
 
   const v = venta.data;
   const anulada = v.estado === 'ANULADA';
+  const especiales = v.items.filter((i) => i.precioLista !== null);
 
   return (
     <div className="flex flex-col gap-5">
@@ -115,6 +116,22 @@ export function VentaPage() {
       <div className="imprimible flex justify-center">
         <Receipt {...propsTicket(v, negocio)} />
       </div>
+
+      {especiales.length > 0 && (
+        <section
+          aria-label="Precios especiales"
+          className="mx-auto flex w-full max-w-xs flex-col gap-1 rounded-md bg-brand-soft p-3 text-sm text-brand-ink print:hidden"
+        >
+          <h2 className="text-etiqueta">Precio especial en esta venta</h2>
+          <ul className="flex flex-col gap-1">
+            {especiales.map((i) => (
+              <li key={i.id} className="tabular">
+                {i.nombre}: {formatRD(i.precioUnit)} c/u (normal {formatRD(i.precioLista ?? 0)})
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mx-auto flex w-full max-w-xs flex-col gap-3 print:hidden">
         <a
