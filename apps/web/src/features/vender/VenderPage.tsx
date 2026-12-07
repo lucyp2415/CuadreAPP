@@ -15,6 +15,7 @@ import {
   Sheet,
 } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { urlFoto } from '../../lib/fotos';
 import { useDebounced } from '../../lib/useDebounced';
 import { ESCRITORIO, useMediaQuery } from '../../lib/useMediaQuery';
 import { AvisoCajaCerrada } from '../caja/AvisoCajaCerrada';
@@ -396,7 +397,7 @@ function TotalesCarrito({
                   nombre={p.nombre}
                   precio={p.precio}
                   existencias={p.existencias}
-                  imagenUrl={p.imagenUrl}
+                  imagenUrl={urlFoto(p.imagenUrl)}
                   enCarrito={enCarrito(p.id)}
                   onSelect={() => {
                     if (!permitirSinStock && enCarrito(p.id) >= p.existencias) {

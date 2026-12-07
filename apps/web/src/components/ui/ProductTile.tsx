@@ -44,7 +44,12 @@ export function ProductTile({
       )}
     >
       {imagenUrl ? (
-        <img src={imagenUrl} alt="" className="aspect-square w-full rounded-md object-cover" />
+        <img
+          src={imagenUrl}
+          alt=""
+          loading="lazy"
+          className="aspect-square w-full rounded-md object-cover"
+        />
       ) : (
         <span
           aria-hidden

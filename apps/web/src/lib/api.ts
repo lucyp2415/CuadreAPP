@@ -92,14 +92,16 @@ export interface OpcionesApi {
 export async function api<T>(ruta: string, opciones: OpcionesApi = {}): Promise<T> {
   const { method = 'GET', body, publica = false, signal } = opciones;
 
+  // Un FormData (archivos) va tal cual: el navegador pone el Content-Type con su separador.
+  const esFormulario = body instanceof FormData;
   const hacer = (token: string | null) => {
     const headers: Record<string, string> = {};
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (body !== undefined && !esFormulario) headers['Content-Type'] = 'application/json';
     if (token && !publica) headers.Authorization = `Bearer ${token}`;
     return enviar(ruta, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : esFormulario ? body : JSON.stringify(body),
       signal,
     });
   };

@@ -3,6 +3,7 @@ import { ChevronRight, PackageOpen, Plus, Search, Tags, TriangleAlert } from 'lu
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Aviso, Badge, Button, Chip, EmptyState, Encabezado } from '../../components/ui';
+import { urlFoto } from '../../lib/fotos';
 import { useDebounced } from '../../lib/useDebounced';
 import { useSesion } from '../auth/sesion';
 import {
@@ -34,12 +35,21 @@ function ContenidoFila({ producto }: { producto: ProductoDatos }) {
   const detalle = [producto.categoria?.nombre, producto.codigo].filter(Boolean).join(' · ');
   return (
     <>
-      <span
-        aria-hidden
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand-soft text-etiqueta font-bold text-brand-ink"
-      >
-        {iniciales(producto.nombre)}
-      </span>
+      {producto.imagenUrl ? (
+        <img
+          src={urlFoto(producto.imagenUrl) ?? undefined}
+          alt=""
+          loading="lazy"
+          className="h-12 w-12 shrink-0 rounded-md object-cover"
+        />
+      ) : (
+        <span
+          aria-hidden
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-brand-soft text-etiqueta font-bold text-brand-ink"
+        >
+          {iniciales(producto.nombre)}
+        </span>
+      )}
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="line-clamp-2 text-cuerpo font-semibold break-words">
           {producto.nombre}

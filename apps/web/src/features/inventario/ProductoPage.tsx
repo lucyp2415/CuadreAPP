@@ -2,8 +2,16 @@ import { PackageMinus, PackagePlus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { Aviso, Badge, Button, Dialogo, Encabezado, Tarjeta } from '../../components/ui';
+import { reducirFoto, urlFoto } from '../../lib/fotos';
 import { AjusteStockSheet } from './AjusteStockSheet';
-import { useActualizarProducto, useDesactivarProducto, useProducto } from './inventario-api';
+import { FotoProducto } from './FotoProducto';
+import {
+  useActualizarProducto,
+  useDesactivarProducto,
+  useProducto,
+  useQuitarFoto,
+  useSubirFoto,
+} from './inventario-api';
 import { productoEditarFormSchema, valoresDe } from './producto-form';
 import { ProductoForm } from './ProductoForm';
 
@@ -17,6 +25,10 @@ export function ProductoPage() {
   const [ajustando, setAjustando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  const subir = useSubirFoto(id);
+  const quitar = useQuitarFoto(id);
+  const [preparando, setPreparando] = useState(false);
+  const [errorFoto, setErrorFoto] = useState<string | null>(null);
 
   if (producto.isPending) {
     return <p className="py-8 text-center text-cuerpo text-ink-muted">Cargando producto…</p>;
@@ -85,6 +97,47 @@ export function ProductoPage() {
           <PackagePlus size={20} strokeWidth={1.75} aria-hidden />
           Ajustar existencias
         </Button>
+      </Tarjeta>
+
+      <Tarjeta titulo="Foto">
+        <FotoProducto
+          nombre={datos.nombre}
+          src={urlFoto(datos.imagenUrl)}
+          ocupado={preparando || subir.isPending || quitar.isPending}
+          textoOcupado={quitar.isPending ? 'Quitando foto…' : 'Subiendo foto…'}
+          error={errorFoto ?? subir.error?.message ?? quitar.error?.message ?? null}
+          onElegir={(archivo) => {
+            setAviso(null);
+            setErrorFoto(null);
+            subir.reset();
+            quitar.reset();
+            setPreparando(true);
+            reducirFoto(archivo)
+              .then((foto) => {
+                subir.mutate(foto, {
+                  onSuccess: () => {
+                    setAviso('Guardamos la foto del producto.');
+                  },
+                });
+              })
+              .catch((error: unknown) => {
+                setErrorFoto(error instanceof Error ? error.message : 'No pudimos abrir esa foto.');
+              })
+              .finally(() => {
+                setPreparando(false);
+              });
+          }}
+          onQuitar={() => {
+            setAviso(null);
+            setErrorFoto(null);
+            subir.reset();
+            quitar.mutate(undefined, {
+              onSuccess: () => {
+                setAviso('Quitamos la foto del producto.');
+              },
+            });
+          }}
+        />
       </Tarjeta>
 
       <Tarjeta titulo="Datos del producto">

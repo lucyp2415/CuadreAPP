@@ -33,6 +33,9 @@ const CLAVES = {
   categorias: ['categorias'] as const,
 };
 
+/** Clave del catálogo: cambia con los productos (nombre, precio, foto). */
+export const CLAVE_CATALOGO = ['catalogo'] as const;
+
 function query(filtros: FiltrosProductos, page: number): string {
   const params = new URLSearchParams();
   if (filtros.buscar) params.set('buscar', filtros.buscar);
@@ -80,6 +83,7 @@ function useAlGuardarProducto() {
     queryClient.setQueryData(CLAVES.detalle(producto.id), producto);
     void queryClient.invalidateQueries({ queryKey: CLAVES.productos });
     void queryClient.invalidateQueries({ queryKey: CLAVES.categorias });
+    void queryClient.invalidateQueries({ queryKey: CLAVE_CATALOGO });
   };
 }
 
@@ -109,6 +113,33 @@ export function useDesactivarProducto(id: string) {
       void queryClient.invalidateQueries({ queryKey: CLAVES.productos });
       void queryClient.invalidateQueries({ queryKey: CLAVES.categorias });
     },
+  });
+}
+
+/** Sube una foto ya reducida (`reducirFoto`) para el producto. */
+export function subirFoto(id: string, foto: Blob): Promise<ProductoDatos> {
+  const datos = new FormData();
+  datos.append('foto', foto, 'foto.jpg');
+  return api<ProductoDatos>(`/productos/${encodeURIComponent(id)}/foto`, {
+    method: 'PUT',
+    body: datos,
+  });
+}
+
+export function useSubirFoto(id: string) {
+  const alGuardar = useAlGuardarProducto();
+  return useMutation({
+    mutationFn: (foto: Blob) => subirFoto(id, foto),
+    onSuccess: alGuardar,
+  });
+}
+
+export function useQuitarFoto(id: string) {
+  const alGuardar = useAlGuardarProducto();
+  return useMutation({
+    mutationFn: () =>
+      api<ProductoDatos>(`/productos/${encodeURIComponent(id)}/foto`, { method: 'DELETE' }),
+    onSuccess: alGuardar,
   });
 }
 

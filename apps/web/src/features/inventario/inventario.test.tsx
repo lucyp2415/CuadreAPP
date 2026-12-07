@@ -2,6 +2,8 @@ import type { CategoriaDatos, Pagina, ProductoDatos } from '@cuadre/shared';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as Fotos from '../../lib/fotos';
+import { reducirFoto } from '../../lib/fotos';
 import {
   apiFalsa,
   cuerpoEnviado,
@@ -11,6 +13,12 @@ import {
   renderApp,
   sesionDe,
 } from '../../test/api-falsa';
+
+// jsdom no dibuja: la foto "reducida" es la misma que se elige.
+vi.mock('../../lib/fotos', async (original) => ({
+  ...(await original<typeof Fotos>()),
+  reducirFoto: vi.fn((archivo: Blob) => Promise.resolve(archivo)),
+}));
 
 const BEBIDAS: CategoriaDatos = { id: 'cat-1', nombre: 'Bebidas', productos: 1 };
 
@@ -131,6 +139,31 @@ describe('Inventario', () => {
     });
   });
 
+  it('el producto nuevo puede llevar foto: se sube después de crearlo', async () => {
+    const usuario = userEvent.setup();
+    const fetch = apiInventario('DUENO', {
+      'POST /productos': () => json(201, producto({ id: 'prod-9', nombre: 'Perfume' })),
+      'PUT /productos/prod-9/foto': () =>
+        json(200, producto({ id: 'prod-9', imagenUrl: '/fotos/abc.jpg' })),
+    });
+    renderApp('/inventario/nuevo');
+
+    const boton = await screen.findByRole('button', { name: 'Agregar foto' });
+    const entrada = boton.parentElement?.querySelector<HTMLInputElement>('input[type=file]');
+    if (!entrada) throw new Error('Falta el campo de la foto');
+    await usuario.upload(entrada, new File(['x'], 'foto.jpg', { type: 'image/jpeg' }));
+    expect(await screen.findByRole('button', { name: 'Cambiar foto' })).toBeInTheDocument();
+
+    await usuario.type(screen.getByLabelText('Nombre del producto'), 'Perfume');
+    await usuario.type(screen.getByLabelText('Precio de venta (RD$)'), '1500');
+    await usuario.click(screen.getByRole('radio', { name: /Sin ITBIS/ }));
+    await usuario.click(screen.getByRole('button', { name: 'Guardar producto' }));
+
+    expect(await screen.findByText('Agregamos “Perfume” a tu inventario.')).toBeInTheDocument();
+    const rutas = fetch.mock.calls.map(([, init]) => init?.method ?? 'GET');
+    expect(rutas.indexOf('PUT')).toBeGreaterThan(rutas.indexOf('POST'));
+  });
+
   it('valida antes de enviar: precio obligatorio y montos legibles', async () => {
     const usuario = userEvent.setup();
     const fetch = apiInventario();
@@ -191,6 +224,44 @@ describe('Inventario', () => {
       cantidad: 5,
       motivo: 'Llegó el pedido',
     });
+  });
+
+  it('el dueño sube, ve y quita la foto del producto', async () => {
+    const usuario = userEvent.setup();
+    let actual = producto();
+    const fetch = apiInventario('DUENO', {
+      'GET /productos/prod-1': () => json(200, actual),
+      'PUT /productos/prod-1/foto': () => {
+        actual = producto({ imagenUrl: '/fotos/abc.jpg' });
+        return json(200, actual);
+      },
+      'DELETE /productos/prod-1/foto': () => {
+        actual = producto();
+        return json(200, actual);
+      },
+    });
+    renderApp('/inventario/prod-1');
+
+    const foto = new File(['x'], 'foto.png', { type: 'image/png' });
+    const boton = await screen.findByRole('button', { name: 'Agregar foto' });
+    const entrada = boton.parentElement?.querySelector<HTMLInputElement>('input[type=file]');
+    if (!entrada) throw new Error('Falta el campo de la foto');
+    await usuario.upload(entrada, foto);
+
+    expect(await screen.findByText('Guardamos la foto del producto.')).toBeInTheDocument();
+    expect(reducirFoto).toHaveBeenCalledWith(foto);
+    const envio = fetch.mock.calls.find(([, init]) => init?.method === 'PUT')?.[1]?.body;
+    expect(envio).toBeInstanceOf(FormData);
+    expect((envio as FormData).get('foto')).toBeInstanceOf(Blob);
+    expect(screen.getByRole('img', { name: 'Foto de Refresco Rojo 20 oz' })).toHaveAttribute(
+      'src',
+      'http://localhost:3000/api/fotos/abc.jpg',
+    );
+
+    await usuario.click(screen.getByRole('button', { name: 'Quitar foto' }));
+    expect(await screen.findByText('Quitamos la foto del producto.')).toBeInTheDocument();
+    expect(screen.queryByRole('img', { name: /Foto de/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Agregar foto' })).toBeInTheDocument();
   });
 
   it('el dueño edita el precio y desactiva el producto con confirmación', async () => {
