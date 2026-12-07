@@ -132,7 +132,8 @@ export function ProductoForm<S extends Esquema>({
         />
       </div>
       <p className="-mt-3 text-sm text-ink-muted">
-        El costo es lo que te cuesta a ti; sirve para saber tu ganancia. El cajero no lo ve.
+        El costo es lo que te cuesta a ti; sirve para saber tu ganancia. Los usuarios vendedores no
+        lo ven.
       </p>
 
       <SelectorItbis registro={register('itbis')} error={errorDe('itbis')} />

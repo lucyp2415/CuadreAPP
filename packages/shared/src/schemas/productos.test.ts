@@ -139,7 +139,7 @@ describe('usuarios', () => {
   it('pide un rol válido y una contraseña de 8 caracteres', () => {
     const base = { nombre: 'Juan', email: 'juan@colmado.do', password: 'clave-segura' };
     expect(primerMensaje(crearUsuarioSchema.safeParse({ ...base, rol: 'ADMIN' }))).toBe(
-      'Elige si es dueño o cajero.',
+      'Elige si es dueño o vendedor/a.',
     );
     expect(
       primerMensaje(crearUsuarioSchema.safeParse({ ...base, rol: 'CAJERO', password: 'corta' })),

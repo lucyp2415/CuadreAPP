@@ -222,7 +222,7 @@ export function AjustesPage() {
           <Users size={24} strokeWidth={1.75} aria-hidden className="text-brand" />
           <span className="flex flex-1 flex-col">
             <span className="text-cuerpo font-semibold">Usuarios</span>
-            <span className="text-sm text-ink-muted">Agrega cajeros y cambia sus accesos</span>
+            <span className="text-sm text-ink-muted">Agrega vendedores y cambia sus accesos</span>
           </span>
           <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
         </Link>

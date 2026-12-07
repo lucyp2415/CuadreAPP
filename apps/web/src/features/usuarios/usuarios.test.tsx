@@ -52,7 +52,7 @@ describe('Usuarios', () => {
 
     await usuario.click(await screen.findByRole('link', { name: /Usuarios/ }));
     const juan = await screen.findByRole('button', { name: /Juan Pérez/ });
-    expect(within(juan).getByText('Cajero')).toBeInTheDocument();
+    expect(within(juan).getByText('Vendedor/a')).toBeInTheDocument();
     const rosa = screen.getByRole('button', { name: /Rosa Peña/ });
     expect(within(rosa).getByText('(tú)')).toBeInTheDocument();
     expect(within(rosa).getByText('Dueño')).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('Usuarios', () => {
     await usuario.click(await screen.findByRole('button', { name: /Rosa Peña/ }));
     const hoja = screen.getByRole('dialog', { name: 'Tu usuario' });
     expect(within(hoja).getByRole('switch', { name: 'Puede entrar a Cuadre' })).toBeDisabled();
-    expect(within(hoja).getByRole('radio', { name: /Cajero/ })).toBeDisabled();
+    expect(within(hoja).getByRole('radio', { name: /Vendedor\/a/ })).toBeDisabled();
   });
 
   it('el cajero no entra a Usuarios', async () => {

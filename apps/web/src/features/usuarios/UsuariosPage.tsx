@@ -24,15 +24,14 @@ import {
 } from '../../components/ui';
 import { ErrorApi } from '../../lib/api';
 import { encadenar } from '../../lib/zod';
+import { NOMBRE_ROL } from '../auth/cerrar-sesion';
 import { useSesion } from '../auth/sesion';
 import { useActualizarUsuario, useCrearUsuario, useUsuarios } from './usuarios-api';
 
 const OPCIONES_ROL = [
-  { valor: 'CAJERO', label: 'Cajero', detalle: 'Vende y abre o cierra la caja' },
+  { valor: 'CAJERO', label: 'Vendedor/a', detalle: 'Vende y abre o cierra la caja' },
   { valor: 'DUENO', label: 'Dueño', detalle: 'Puede hacer todo, también cambiar precios' },
 ];
-
-const NOMBRE_ROL = { DUENO: 'Dueño', CAJERO: 'Cajero' } as const;
 
 /** El correo repetido se muestra debajo del campo correo, no como error general. */
 function errorDeCorreo(error: Error | null): string | undefined {

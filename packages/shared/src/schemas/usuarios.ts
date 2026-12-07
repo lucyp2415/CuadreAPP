@@ -3,7 +3,7 @@ import { Rol } from '../enums';
 import { PASSWORD_MAX, PASSWORD_MIN } from './auth';
 import { emailSchema, textoRequerido } from './comunes';
 
-const rolSchema = z.enum([Rol.DUENO, Rol.CAJERO], { error: 'Elige si es dueño o cajero.' });
+const rolSchema = z.enum([Rol.DUENO, Rol.CAJERO], { error: 'Elige si es dueño o vendedor/a.' });
 
 const passwordNuevaSchema = z
   .string({ error: 'Escribe una contraseña.' })

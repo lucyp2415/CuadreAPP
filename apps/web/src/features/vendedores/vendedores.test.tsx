@@ -270,7 +270,7 @@ describe('Vendedores', () => {
     renderApp('/mas');
 
     const main = await screen.findByRole('main');
-    expect(within(main).getByText(/Entraste como/)).toHaveTextContent(/\(Cajero\)/);
+    expect(within(main).getByText(/Entraste como/)).toHaveTextContent(/\(Vendedor\/a\)/);
     await usuario.click(
       within(main).getByRole('button', { name: 'Cerrar sesión / cambiar usuario' }),
     );
