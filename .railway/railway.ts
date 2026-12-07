@@ -24,6 +24,14 @@ export default defineRailway(() => {
     sizeMB: 500,
   });
 
+  // Fotos de productos (FOTOS_DIR=/data/fotos en la api). Sin volumen se borrarían al desplegar.
+  const fotosVolume = volume('api-fotos', {
+    alerts: { usage: { '100': {}, '80': {}, '95': {} } },
+    allowOnlineResize: true,
+    region: 'iad',
+    sizeMB: 1000,
+  });
+
   // `--prod=false`: con NODE_ENV=production pnpm omitiría las devDependencies (Nest CLI, Prisma).
   const instalar = 'pnpm install --frozen-lockfile --prod=false';
 
@@ -47,6 +55,7 @@ export default defineRailway(() => {
       restartPolicyMaxRetries: 5,
     },
     replicas: { iad: 1 },
+    volumeMounts: { '/data': fotosVolume },
   });
 
   const web = service('web', {
@@ -70,6 +79,6 @@ export default defineRailway(() => {
 
   return project('cuadre', {
     variables: { managed: false },
-    resources: [web, api, Postgres, postgresVolume],
+    resources: [web, api, Postgres, postgresVolume, fotosVolume],
   });
 });
