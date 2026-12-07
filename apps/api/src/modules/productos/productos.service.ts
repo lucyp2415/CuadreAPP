@@ -15,6 +15,7 @@ import { AppException } from '../../common/errors/app.exception';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CategoriasService } from '../categorias/categorias.service';
+import { FotosService } from '../fotos/fotos.service';
 
 const PRODUCTO_SELECT = {
   id: true,
@@ -52,6 +53,7 @@ export class ProductosService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly categorias: CategoriasService,
+    private readonly fotos: FotosService,
   ) {}
 
   /**
@@ -152,6 +154,38 @@ export class ProductosService {
       data: { activo: false },
     });
     if (count === 0) throw productoNoEncontrado();
+  }
+
+  /** Pone o cambia la foto del producto. La foto vieja se borra del disco. */
+  async ponerFoto(actual: UsuarioToken, id: string, datos: Buffer): Promise<ProductoDatos> {
+    const previo = await this.prisma.producto.findFirst({
+      where: { id, negocioId: actual.negocioId },
+      select: { imagenUrl: true },
+    });
+    if (!previo) throw productoNoEncontrado();
+    const imagenUrl = await this.fotos.guardar(datos);
+    const producto = await this.prisma.producto.update({
+      where: { id, negocioId: actual.negocioId },
+      data: { imagenUrl },
+      select: PRODUCTO_SELECT,
+    });
+    await this.fotos.borrar(previo.imagenUrl);
+    return aDatos(producto, actual);
+  }
+
+  async quitarFoto(actual: UsuarioToken, id: string): Promise<ProductoDatos> {
+    const previo = await this.prisma.producto.findFirst({
+      where: { id, negocioId: actual.negocioId },
+      select: { imagenUrl: true },
+    });
+    if (!previo) throw productoNoEncontrado();
+    const producto = await this.prisma.producto.update({
+      where: { id, negocioId: actual.negocioId },
+      data: { imagenUrl: null },
+      select: PRODUCTO_SELECT,
+    });
+    await this.fotos.borrar(previo.imagenUrl);
+    return aDatos(producto, actual);
   }
 
   /**

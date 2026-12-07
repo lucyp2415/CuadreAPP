@@ -1,6 +1,7 @@
 import { AppException } from '../../common/errors/app.exception';
 import type { PrismaService } from '../../prisma/prisma.service';
 import type { CategoriasService } from '../categorias/categorias.service';
+import type { FotosService } from '../fotos/fotos.service';
 import { ProductosService } from './productos.service';
 
 const DUENO = { usuarioId: 'usr-1', negocioId: 'neg-1', rol: 'DUENO' as const };
@@ -39,9 +40,11 @@ function crear() {
     ),
   };
   const categorias = { exigirExiste: jest.fn() };
+  const fotos = { guardar: jest.fn(), borrar: jest.fn() };
   const service = new ProductosService(
     prisma as unknown as PrismaService,
     categorias as unknown as CategoriasService,
+    fotos as unknown as FotosService,
   );
   return { service, prisma, categorias };
 }

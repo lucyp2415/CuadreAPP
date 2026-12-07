@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './config/env';
 import { AuthModule } from './modules/auth/auth.module';
 import { CajaModule } from './modules/caja/caja.module';
+import { CatalogoModule } from './modules/catalogo/catalogo.module';
+import { FotosModule } from './modules/fotos/fotos.module';
 import { CategoriasModule } from './modules/categorias/categorias.module';
 import { HealthModule } from './modules/health/health.module';
 import { NegociosModule } from './modules/negocios/negocios.module';
@@ -34,6 +36,8 @@ import { PrismaModule } from './prisma/prisma.module';
     GastosModule,
     CajaModule,
     ReportesModule,
+    FotosModule,
+    CatalogoModule,
   ],
 })
 export class AppModule {}

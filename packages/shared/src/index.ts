@@ -13,3 +13,4 @@ export * from './fechas';
 export * from './schemas/caja';
 export * from './schemas/reportes';
 export * from './schemas/vendedores';
+export * from './schemas/catalogo';

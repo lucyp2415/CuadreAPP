@@ -11,3 +11,6 @@ coverage/
 .vite/
 .turbo/
 apps/api/src/generated/
+# Fotos de productos subidas en desarrollo y en los tests (FOTOS_DIR).
+apps/api/fotos/
+apps/api/test/fotos-tmp/

@@ -18,3 +18,5 @@ process.env.JWT_SECRET ??= 'secreto-de-prueba-para-access-tokens-0123456789';
 process.env.JWT_REFRESH_SECRET ??= 'secreto-de-prueba-para-refresh-tokens-0123456789';
 process.env.CORS_ORIGIN ??= 'http://localhost:5173';
 process.env.COOKIE_SAMESITE ??= 'lax';
+// Las fotos de los tests van a una carpeta aparte (ignorada por git), nunca a la de desarrollo.
+process.env.FOTOS_DIR = join(__dirname, 'fotos-tmp');

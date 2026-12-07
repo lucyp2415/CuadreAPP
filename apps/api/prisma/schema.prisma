@@ -43,6 +43,8 @@ model Negocio {
   direccion             String?
   preciosIncluyenItbis  Boolean  @default(true)
   permitirVentaSinStock Boolean  @default(true)
+  /// Enlace público del catálogo (`/c/<token>`). `null` = el enlace está apagado.
+  catalogoToken         String?  @unique
   creadoEn              DateTime @default(now())
 
   usuarios     Usuario[]

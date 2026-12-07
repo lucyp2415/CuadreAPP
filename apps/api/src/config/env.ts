@@ -22,6 +22,11 @@ export const envSchema = z.object({
    */
   COOKIE_SAMESITE: z.enum(['lax', 'strict', 'none']).default('lax'),
   TZ: z.string().default('America/Santo_Domingo'),
+  /**
+   * Carpeta de las fotos de productos. En Railway es el volumen de la api (`/data/fotos`): sin
+   * volumen, los archivos se pierden en cada despliegue.
+   */
+  FOTOS_DIR: z.string().min(1).default('./fotos'),
 });
 
 export type Env = z.infer<typeof envSchema>;
