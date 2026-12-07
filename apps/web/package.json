@@ -20,6 +20,7 @@
     "@fontsource/plus-jakarta-sans": "^5.3.0",
     "@hookform/resolvers": "^7.0.10",
     "@tanstack/react-query": "^5.108.4",
+    "jspdf": "^4.2.1",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

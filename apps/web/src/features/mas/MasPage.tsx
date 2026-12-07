@@ -1,4 +1,4 @@
-import { BarChart3, ChevronRight, Settings, Users, Wallet } from 'lucide-react';
+import { BarChart3, BookOpen, ChevronRight, Settings, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import { CuentaActual } from '../auth/CuentaActual';
 
@@ -15,6 +15,12 @@ const OPCIONES = [
     label: 'Reportes',
     detalle: 'Ventas, gastos y productos por fechas',
     icon: BarChart3,
+  },
+  {
+    to: '/catalogo',
+    label: 'Catálogo',
+    detalle: 'Fotos y precios para tus clientes, en PDF o enlace',
+    icon: BookOpen,
   },
   {
     to: '/clientes',

@@ -5,6 +5,8 @@ allowBuilds:
   '@parcel/watcher': true
   '@prisma/engines': true
   '@scarf/scarf': false
+  # Viene con jspdf; su script solo imprime un mensaje.
+  core-js: false
   esbuild: true
   prisma: true
 permissions:

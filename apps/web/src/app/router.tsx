@@ -6,6 +6,8 @@ import { RaizSesion, RequiereSesion, SoloDueno, SoloSinSesion } from '../feature
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegistroPage } from '../features/auth/RegistroPage';
 import { CajaPage } from '../features/caja/CajaPage';
+import { CatalogoPage } from '../features/catalogo/CatalogoPage';
+import { CatalogoPublicoPage } from '../features/catalogo/CatalogoPublicoPage';
 import { CierreCajaPage } from '../features/caja/CierreCajaPage';
 import { HistorialCajaPage } from '../features/caja/HistorialCajaPage';
 import { ClientePage } from '../features/clientes/ClientePage';
@@ -77,6 +79,7 @@ export const rutas: RouteObject[] = [
               },
               { path: '/mas', element: <MasPage /> },
               { path: '/reportes', element: <ReportesPage /> },
+              { path: '/catalogo', element: <CatalogoPage /> },
               { path: '/ajustes', element: <AjustesPage /> },
               {
                 element: <SoloDueno redirigirA="/ajustes" />,
@@ -91,6 +94,11 @@ export const rutas: RouteObject[] = [
         ],
       },
     ],
+  },
+  {
+    // Catálogo de productos para los clientes, por el enlace público. No necesita sesión.
+    path: '/c/:token',
+    element: <CatalogoPublicoPage />,
   },
   {
     // Catálogo de componentes en claro y oscuro (Fase 0). No necesita sesión.

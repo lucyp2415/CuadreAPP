@@ -10,6 +10,18 @@ const fechaHora = new Intl.DateTimeFormat('es-DO', {
   hour12: true,
 });
 
+const fechaLarga = new Intl.DateTimeFormat('es-DO', {
+  timeZone: ZONA_HORARIA,
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
+/** Fecha en palabras en la zona del negocio, p. ej. "7 de diciembre de 2026". */
+export function formatFecha(fecha: Date): string {
+  return fechaLarga.format(fecha);
+}
+
 /** Fecha y hora en la zona del negocio (America/Santo_Domingo), p. ej. "03/12/2026 5:30 p. m.". */
 export function formatFechaHora(fecha: Date): string {
   return fechaHora.format(fecha);
