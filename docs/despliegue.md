@@ -56,20 +56,20 @@ servicio cuyos archivos cambiaron (`watchPatterns`):
 
 **api**
 
-| Variable             | Valor                                                  |
-| -------------------- | ------------------------------------------------------ |
-| `DATABASE_URL`       | `${{Postgres.DATABASE_URL}}`                           |
-| `NODE_ENV`           | `production`                                           |
-| `PORT`               | `3000`                                                 |
-| `HOST`               | `::` (escucha en IPv4 e IPv6: la red privada lo pide)  |
-| `JWT_SECRET`         | secreto largo (generado, no se comparte)               |
-| `JWT_REFRESH_SECRET` | otro secreto largo, distinto                           |
-| `CORS_ORIGIN`        | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}`               |
-| `COOKIE_SAMESITE`    | `lax`                                                  |
-| `FOTOS_DIR`          | `/data/fotos` (volumen `api-fotos` montado en `/data`) |
-| `TZ`                 | `America/Santo_Domingo`                                |
-| `SEED_DEMO`          | `true` (crea la cuenta de demo si no existe)           |
-| `DEMO_PASSWORD`      | contraseña de las cuentas de demo                      |
+| Variable             | Valor                                                   |
+| -------------------- | ------------------------------------------------------- |
+| `DATABASE_URL`       | `${{Postgres.DATABASE_URL}}`                            |
+| `NODE_ENV`           | `production`                                            |
+| `PORT`               | `3000`                                                  |
+| `HOST`               | `::` (escucha en IPv4 e IPv6: la red privada lo pide)   |
+| `JWT_SECRET`         | secreto largo (generado, no se comparte)                |
+| `JWT_REFRESH_SECRET` | otro secreto largo, distinto                            |
+| `CORS_ORIGIN`        | `https://${{web.RAILWAY_PUBLIC_DOMAIN}}`                |
+| `COOKIE_SAMESITE`    | `lax`                                                   |
+| `FOTOS_DIR`          | `/data/fotos` (volumen `api-volume` montado en `/data`) |
+| `TZ`                 | `America/Santo_Domingo`                                 |
+| `SEED_DEMO`          | `true` (crea la cuenta de demo si no existe)            |
+| `DEMO_PASSWORD`      | contraseña de las cuentas de demo                       |
 
 Para generar un secreto nuevo sin que se vea en pantalla:
 

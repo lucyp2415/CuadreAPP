@@ -25,11 +25,11 @@ export default defineRailway(() => {
   });
 
   // Fotos de productos (FOTOS_DIR=/data/fotos en la api). Sin volumen se borrarían al desplegar.
-  const fotosVolume = volume('api-fotos', {
+  const fotosVolume = volume('api-volume', {
     alerts: { usage: { '100': {}, '80': {}, '95': {} } },
     allowOnlineResize: true,
     region: 'iad',
-    sizeMB: 1000,
+    sizeMB: 500,
   });
 
   // `--prod=false`: con NODE_ENV=production pnpm omitiría las devDependencies (Nest CLI, Prisma).
