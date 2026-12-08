@@ -101,6 +101,49 @@ describe('Clientes y fiado (e2e)', () => {
     await app.close();
   });
 
+  describe('fiado apagado y cumpleaños', () => {
+    it('guarda el cumpleaños del cliente y lo cambia', async () => {
+      const cliente = await crearCliente(dueno, { cumpleanos: '03-14' });
+      expect(cliente.cumpleanos).toBe('03-14');
+      const res = await http()
+        .patch(`/api/clientes/${cliente.id}`)
+        .set('Authorization', como(dueno))
+        .send({ cumpleanos: '' })
+        .expect(200);
+      expect((res.body as ClienteDatos).cumpleanos).toBeNull();
+      await http()
+        .post('/api/clientes')
+        .set('Authorization', como(dueno))
+        .send({ nombre: 'Ana', cumpleanos: '02-30' })
+        .expect(400);
+    });
+
+    it('con el fiado apagado no se vende fiado; las demás ventas siguen', async () => {
+      const cuenta = await registrar(app, 'Tienda Sin Fiado', { conCaja: true });
+      const cliente = await crearCliente(cuenta);
+      await http()
+        .patch('/api/negocio')
+        .set('Authorization', como(cuenta))
+        .send({ usaFiado: false, diasCambio: 7 })
+        .expect(200)
+        .expect((res) => {
+          expect(res.body).toMatchObject({ usaFiado: false, diasCambio: 7 });
+        });
+
+      const res = await http()
+        .post('/api/ventas')
+        .set('Authorization', como(cuenta))
+        .send({ items: [{ precioUnit: 10_000 }], metodoPago: 'FIADO', clienteId: cliente.id })
+        .expect(409);
+      expect(res.body).toMatchObject({ code: 'FIADO_APAGADO' });
+      await http()
+        .post('/api/ventas')
+        .set('Authorization', como(cuenta))
+        .send({ items: [{ precioUnit: 10_000 }], metodoPago: 'EFECTIVO', recibido: 10_000 })
+        .expect(201);
+    });
+  });
+
   describe('clientes', () => {
     it('crea, busca por nombre o teléfono y edita', async () => {
       const cliente = await crearCliente(dueno, {

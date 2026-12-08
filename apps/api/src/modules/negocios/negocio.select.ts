@@ -9,4 +9,6 @@ export const NEGOCIO_SELECT = {
   direccion: true,
   preciosIncluyenItbis: true,
   permitirVentaSinStock: true,
+  diasCambio: true,
+  usaFiado: true,
 } as const satisfies Record<keyof NegocioDatos, true>;

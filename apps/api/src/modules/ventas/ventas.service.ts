@@ -106,13 +106,20 @@ export class VentasService {
     const venta = await this.prisma.$transaction(async (tx) => {
       // Un solo registro de venta a la vez por negocio: así el número y el stock no se pisan.
       const [negocio] = await tx.$queryRaw<
-        { preciosIncluyenItbis: boolean; permitirVentaSinStock: boolean }[]
-      >`SELECT "preciosIncluyenItbis", "permitirVentaSinStock" FROM "Negocio" WHERE id = ${negocioId} FOR UPDATE`;
+        { preciosIncluyenItbis: boolean; permitirVentaSinStock: boolean; usaFiado: boolean }[]
+      >`SELECT "preciosIncluyenItbis", "permitirVentaSinStock", "usaFiado" FROM "Negocio" WHERE id = ${negocioId} FOR UPDATE`;
       if (!negocio) {
         throw new AppException(
           HttpStatus.NOT_FOUND,
           'NEGOCIO_NO_ENCONTRADO',
           'No encontramos tu negocio. Entra de nuevo.',
+        );
+      }
+      if (datos.metodoPago === 'FIADO' && !negocio.usaFiado) {
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          'FIADO_APAGADO',
+          'El fiado está apagado en este negocio. Actívalo en Ajustes para vender fiado.',
         );
       }
       // Solo se vende con la caja abierta: toda venta queda dentro de un cuadre.

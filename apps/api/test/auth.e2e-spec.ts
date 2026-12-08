@@ -46,6 +46,8 @@ describe('Auth (e2e)', () => {
           nombre: 'Colmado Don Pedro',
           preciosIncluyenItbis: true,
           permitirVentaSinStock: true,
+          diasCambio: 5,
+          usaFiado: true,
         },
       });
       expect(JSON.stringify(res.body)).not.toContain('password');

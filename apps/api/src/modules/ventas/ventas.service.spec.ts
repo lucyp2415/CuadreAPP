@@ -13,7 +13,13 @@ function crear({ permitirSinStock = true, incluyeItbis = true, cajaAbierta = tru
           ? cajaAbierta
             ? [{ id: 'caja-1' }]
             : []
-          : [{ preciosIncluyenItbis: incluyeItbis, permitirVentaSinStock: permitirSinStock }],
+          : [
+              {
+                preciosIncluyenItbis: incluyeItbis,
+                permitirVentaSinStock: permitirSinStock,
+                usaFiado: true,
+              },
+            ],
       ),
     ),
     producto: {

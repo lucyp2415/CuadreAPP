@@ -32,6 +32,12 @@ export class NegocioDto implements NegocioDatos {
 
   @ApiProperty({ example: true })
   permitirVentaSinStock: boolean;
+
+  @ApiProperty({ example: 5, description: 'Días para cambios (0 = no sale en el ticket)' })
+  diasCambio: number;
+
+  @ApiProperty({ example: true, description: 'false = el fiado está apagado' })
+  usaFiado: boolean;
 }
 
 export class UsuarioSesionDto implements UsuarioSesion {

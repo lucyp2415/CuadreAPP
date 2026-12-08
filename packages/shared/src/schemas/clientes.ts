@@ -58,6 +58,47 @@ export const emailOpcionalSchema = z
   .nullable()
   .optional();
 
+const DIAS_POR_MES = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+export const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+] as const;
+
+/** Cumpleaños sin año, como `"MM-DD"` (`"03-14"`). Vacío se guarda como `null`. */
+export const cumpleanosSchema = z
+  .string()
+  .trim()
+  .refine(
+    (valor) => {
+      if (valor === '') return true;
+      const partes = /^(\d{2})-(\d{2})$/.exec(valor);
+      if (!partes) return false;
+      const mes = Number(partes[1]);
+      const dia = Number(partes[2]);
+      return mes >= 1 && mes <= 12 && dia >= 1 && dia <= (DIAS_POR_MES[mes - 1] ?? 0);
+    },
+    { error: 'Elige el día y el mes del cumpleaños.' },
+  )
+  .transform((valor) => (valor === '' ? null : valor))
+  .nullable()
+  .optional();
+
+/** `"03-14"` → `"14 de marzo"`. */
+export function formatCumpleanos(cumpleanos: string): string {
+  const [mes, dia] = cumpleanos.split('-').map(Number);
+  return `${String(dia)} de ${MESES[(mes ?? 1) - 1] ?? ''}`;
+}
+
 /** Nombre para mostrar: nombre y apellido (si lo tiene). */
 export function nombreCliente(cliente: { nombre: string; apellido?: string | null }): string {
   return cliente.apellido ? `${cliente.nombre} ${cliente.apellido}` : cliente.nombre;
@@ -72,6 +113,7 @@ export const crearClienteSchema = z.strictObject(
     email: emailOpcionalSchema,
     direccion: textoOpcional(200),
     nota: textoOpcional(200),
+    cumpleanos: cumpleanosSchema,
   },
   { error: 'Hay un campo que no se puede usar aquí.' },
 );
@@ -86,6 +128,7 @@ export const actualizarClienteSchema = z.strictObject(
     email: emailOpcionalSchema,
     direccion: textoOpcional(200),
     nota: textoOpcional(200),
+    cumpleanos: cumpleanosSchema,
     /** `false` desactiva al cliente (no se borra); `true` lo activa de nuevo. */
     activo: z.boolean().optional(),
   },
@@ -145,6 +188,8 @@ export interface ClienteDatos {
   email: string | null;
   direccion: string | null;
   nota: string | null;
+  /** Cumpleaños `"MM-DD"` (sin año) o `null`. */
+  cumpleanos: string | null;
   /** Desactivado: no aparece para fiarle, pero conserva su historial y su saldo. */
   activo: boolean;
   /** Fiados − abonos, en centavos (derivado). Negativo = saldo a favor del cliente. */

@@ -14,6 +14,8 @@ const NEGOCIO = {
   direccion: null,
   preciosIncluyenItbis: true,
   permitirVentaSinStock: true,
+  diasCambio: 5,
+  usaFiado: true,
 };
 const USUARIO = {
   id: 'usr-1',

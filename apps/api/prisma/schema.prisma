@@ -43,6 +43,10 @@ model Negocio {
   direccion             String?
   preciosIncluyenItbis  Boolean  @default(true)
   permitirVentaSinStock Boolean  @default(true)
+  /// Días que tiene el cliente para cambiar lo comprado (sale en el ticket). 0 = no se muestra.
+  diasCambio            Int      @default(5)
+  /// Con `false` se oculta el fiado en la app y no se puede vender fiado.
+  usaFiado              Boolean  @default(true)
   /// Enlace público del catálogo (`/c/<token>`). `null` = el enlace está apagado.
   catalogoToken         String?  @unique
   creadoEn              DateTime @default(now())
@@ -159,6 +163,8 @@ model Cliente {
   email     String?
   direccion String?
   nota      String?
+  /// Cumpleaños como "MM-DD" (sin año): para felicitarlo y mandarle promociones.
+  cumpleanos String?
   /// Los clientes no se borran: se desactivan (su historial de fiado se conserva).
   activo    Boolean @default(true)
 

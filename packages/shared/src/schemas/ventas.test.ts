@@ -162,6 +162,7 @@ describe('fechas en Santo Domingo', () => {
   });
 
   it('formatea el número de venta', () => {
-    expect(numeroVenta(7)).toBe('#0007');
+    expect(numeroVenta(7)).toBe('#10007');
+    expect(numeroVenta(12_345)).toBe('#22345');
   });
 });

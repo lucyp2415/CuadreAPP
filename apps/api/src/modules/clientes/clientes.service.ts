@@ -23,6 +23,7 @@ const CLIENTE_SELECT = {
   email: true,
   direccion: true,
   nota: true,
+  cumpleanos: true,
   activo: true,
 } as const;
 
@@ -125,6 +126,7 @@ export class ClientesService {
         email: datos.email ?? null,
         direccion: datos.direccion ?? null,
         nota: datos.nota ?? null,
+        cumpleanos: datos.cumpleanos ?? null,
       },
       select: CLIENTE_SELECT,
     });

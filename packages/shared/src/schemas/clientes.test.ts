@@ -4,15 +4,50 @@ import {
   crearAbonoSchema,
   crearClienteSchema,
   enlaceWhatsAppA,
+  formatCumpleanos,
   formatTelefono,
   MENSAJE_TELEFONO,
   mensajeRecordatorio,
 } from './clientes';
 import { crearGastoSchema } from './gastos';
+import { fechaLimiteCambio } from './negocio';
 
 function primerMensaje(r: { error?: { issues: { message: string }[] } }) {
   return r.error?.issues[0]?.message;
 }
+
+describe('cumpleaños del cliente', () => {
+  it('acepta día y mes reales, también el 29 de febrero', () => {
+    expect(crearClienteSchema.parse({ nombre: 'Rosa', cumpleanos: '03-14' }).cumpleanos).toBe(
+      '03-14',
+    );
+    expect(crearClienteSchema.parse({ nombre: 'Rosa', cumpleanos: '02-29' }).cumpleanos).toBe(
+      '02-29',
+    );
+    expect(crearClienteSchema.parse({ nombre: 'Rosa', cumpleanos: '' }).cumpleanos).toBeNull();
+  });
+
+  it('rechaza fechas que no existen', () => {
+    for (const malo of ['02-30', '13-01', '04-31', '3-14', '1990-03-14']) {
+      expect(
+        primerMensaje(crearClienteSchema.safeParse({ nombre: 'Rosa', cumpleanos: malo })),
+      ).toBe('Elige el día y el mes del cumpleaños.');
+    }
+  });
+
+  it('se muestra como "14 de marzo"', () => {
+    expect(formatCumpleanos('03-14')).toBe('14 de marzo');
+    expect(formatCumpleanos('12-01')).toBe('1 de diciembre');
+  });
+});
+
+describe('fechaLimiteCambio', () => {
+  it('suma los días de cambio; con 0 no hay fecha', () => {
+    const vendida = new Date('2026-12-07T15:00:00Z');
+    expect(fechaLimiteCambio(vendida, 5)?.toISOString()).toBe('2026-12-12T15:00:00.000Z');
+    expect(fechaLimiteCambio(vendida, 0)).toBeNull();
+  });
+});
 
 describe('crearClienteSchema', () => {
   it('normaliza el teléfono dominicano', () => {

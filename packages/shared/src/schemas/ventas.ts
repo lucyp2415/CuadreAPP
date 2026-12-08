@@ -237,9 +237,12 @@ export function calcularVenta(
   });
   return { lineas: calculadas, subtotal, descuento, itbis, total };
 }
-/** Número de venta para mostrar: `#0001`. */
+/** Se suma al correlativo al mostrarlo, para que la primera venta sea la #10001. */
+export const BASE_NUMERO_VENTA = 10_000;
+
+/** Número de venta para mostrar: la venta 1 es `#10001` (en la BD sigue siendo 1). */
 export function numeroVenta(numero: number): string {
-  return `#${String(numero).padStart(4, '0')}`;
+  return `#${String(BASE_NUMERO_VENTA + numero)}`;
 }
 
 // ── Respuestas ────────────────────────────────────────────────────────────────
