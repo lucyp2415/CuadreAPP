@@ -29,6 +29,7 @@ const ROSA: ClienteDatos = {
   email: null,
   direccion: null,
   nota: null,
+  cumpleanos: null,
   activo: true,
   saldo: 60000,
 };
@@ -40,6 +41,7 @@ const JUAN: ClienteDatos = {
   email: null,
   direccion: null,
   nota: null,
+  cumpleanos: null,
   activo: true,
   saldo: 0,
 };
@@ -360,6 +362,7 @@ describe('Clientes y fiado', () => {
           nombre: 'Ana Nueva',
           telefono: '8295551234',
           nota: null,
+          cumpleanos: null,
           activo: true,
           saldo: 0,
         }),
@@ -391,6 +394,7 @@ describe('Clientes y fiado', () => {
         email: null,
         direccion: null,
         nota: null,
+        cumpleanos: null,
       });
     });
   });
@@ -405,6 +409,7 @@ describe('Clientes y fiado', () => {
       email: 'maria@correo.com',
       direccion: 'Av. Duarte 20',
       nota: null,
+      cumpleanos: null,
       activo: true,
       saldo: 0,
     };
@@ -442,6 +447,7 @@ describe('Clientes y fiado', () => {
       email: 'maria@correo.com',
       direccion: 'Av. Duarte 20',
       nota: null,
+      cumpleanos: null,
     });
   });
 

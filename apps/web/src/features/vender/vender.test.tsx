@@ -139,7 +139,7 @@ describe('Vender', () => {
       recibido: 20000,
     });
 
-    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #0007' });
+    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #10007' });
     expect(within(ticket).getByText('RD$ 18.00')).toBeInTheDocument();
     expect(within(ticket).getByText('RD$ 150.50')).toBeInTheDocument();
     expect(within(ticket).getByText('RD$ 49.50')).toBeInTheDocument();
@@ -300,9 +300,23 @@ describe('Vender', () => {
       ],
     });
     // El ticket dice "Combinado" y cada parte.
-    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #0007' });
-    expect(ticket).toHaveTextContent('PagoCombinado');
+    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #10007' });
+    expect(ticket).toHaveTextContent('Método de pagoCombinado');
     expect(ticket).toHaveTextContent('TransferenciaRD$ 50.50');
+  });
+
+  it('con el fiado apagado, el cobro no ofrece fiado', async () => {
+    const usuario = userEvent.setup();
+    apiVentas('CAJERO', {}, { ...NEGOCIO, usaFiado: false });
+    renderApp('/vender');
+
+    const productos = await screen.findByRole('list', { name: 'Productos' });
+    await usuario.click(within(productos).getByRole('button', { name: /Refresco Rojo/ }));
+    await usuario.click(screen.getByRole('button', { name: /^Cobrar/ }));
+
+    expect(await screen.findByRole('radio', { name: /Efectivo/ })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: /Combinado/ })).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Fiado/ })).not.toBeInTheDocument();
   });
 
   it('aplica un descuento escribiendo el porcentaje', async () => {
@@ -472,9 +486,9 @@ describe('Movimientos y anulación', () => {
       );
     });
 
-    await usuario.click(screen.getByRole('link', { name: /Venta #0007/ }));
+    await usuario.click(screen.getByRole('link', { name: /Venta #10007/ }));
     expect(router.state.location.pathname).toBe('/ventas/venta-1');
-    expect(await screen.findByRole('heading', { name: 'Venta #0007' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Venta #10007' })).toBeInTheDocument();
   });
 
   it('el dueño anula con motivo', async () => {
@@ -545,7 +559,7 @@ describe('Compartir el ticket', () => {
     });
     const [{ files }] = share.mock.calls[0] as unknown as [{ files: File[] }];
     expect(files).toHaveLength(1);
-    expect(files[0]?.name).toBe('ticket-0007.png');
+    expect(files[0]?.name).toBe('ticket-10007.png');
     expect(files[0]?.type).toBe('image/png');
     // Lo que se dibuja es el ticket: el total aparece letra por letra en la imagen.
     const dibujado = lienzo.fillText.mock.calls.map(([letra]) => letra as string).join('');

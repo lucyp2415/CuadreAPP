@@ -196,7 +196,9 @@ export function CobroPage() {
 
       <Opciones
         legend="¿Cómo te pagaron?"
-        opciones={METODOS}
+        opciones={
+          negocio?.usaFiado === false ? METODOS.filter((m) => m.valor !== 'FIADO') : METODOS
+        }
         registro={register('metodo')}
         columnas={2}
       />

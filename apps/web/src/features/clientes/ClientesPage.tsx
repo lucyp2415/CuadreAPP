@@ -1,6 +1,7 @@
 import {
   type ClienteDatos,
   diaEnRD,
+  formatCumpleanos,
   formatRD,
   formatTelefono,
   nombreCliente,
@@ -11,6 +12,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { Amount, Aviso, Badge, Button, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useDebounced } from '../../lib/useDebounced';
 import { useSesion } from '../auth/sesion';
+import { useUsaFiado } from '../negocio/negocio-api';
 import { api } from '../../lib/api';
 import { useClientes, useDeudores } from './clientes-api';
 import { csvClientes, descargarArchivo } from './exportar';
@@ -32,7 +34,7 @@ export function EtiquetaSaldo({ saldo }: { saldo: number }) {
   return <Badge variant="neutral">Al día</Badge>;
 }
 
-function FilaCliente({ cliente }: { cliente: ClienteDatos }) {
+function FilaCliente({ cliente, conSaldo }: { cliente: ClienteDatos; conSaldo: boolean }) {
   return (
     <li>
       <Link
@@ -47,16 +49,20 @@ function FilaCliente({ cliente }: { cliente: ClienteDatos }) {
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-cuerpo font-semibold">{nombreCliente(cliente)}</span>
-          {(cliente.telefono ?? cliente.email) && (
+          {(cliente.telefono ?? cliente.email ?? cliente.cumpleanos) && (
             <span className="truncate text-sm text-ink-muted tabular">
-              {[cliente.telefono && formatTelefono(cliente.telefono), cliente.email]
+              {[
+                cliente.telefono && formatTelefono(cliente.telefono),
+                cliente.email,
+                cliente.cumpleanos && `Cumple el ${formatCumpleanos(cliente.cumpleanos)}`,
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </span>
           )}
         </span>
         <span className="flex flex-col items-end gap-1">
-          <EtiquetaSaldo saldo={cliente.saldo} />
+          {conSaldo && <EtiquetaSaldo saldo={cliente.saldo} />}
           {!cliente.activo && <Badge variant="neutral">Desactivado</Badge>}
         </span>
         <ChevronRight size={20} strokeWidth={1.75} aria-hidden className="text-ink-muted" />
@@ -70,8 +76,10 @@ export function ClientesPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const esDueno = useSesion((s) => s.usuario?.rol === 'DUENO');
-  const todos = params.get('ver') === 'todos';
+  // Sin fiado no hay "quién debe": se ve la lista de todos.
+  const usaFiado = useUsaFiado();
   const desactivados = esDueno && params.get('ver') === 'desactivados';
+  const todos = !desactivados && (params.get('ver') === 'todos' || !usaFiado);
   const [texto, setTexto] = useState('');
   const buscar = useDebounced(texto.trim());
   const [nuevo, setNuevo] = useState(false);
@@ -100,7 +108,7 @@ export function ClientesPage() {
     }
   };
 
-  const deudores = useDeudores();
+  const deudores = useDeudores(usaFiado);
   const conLista = todos || desactivados || buscar !== '';
   const clientes = useClientes(buscar, conLista, desactivados);
   const lista = conLista ? clientes : null;
@@ -131,20 +139,22 @@ export function ClientesPage() {
         }
       />
 
-      <section
-        aria-label="Fiado por cobrar"
-        className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
-      >
-        <span className="flex flex-col">
-          <span className="text-etiqueta">Por cobrar</span>
-          <span className="text-sm text-ink-muted tabular">
-            {deudores.data
-              ? `${String(deudores.data.deudores.length)} ${deudores.data.deudores.length === 1 ? 'cliente debe' : 'clientes deben'}`
-              : 'Calculando…'}
+      {usaFiado && (
+        <section
+          aria-label="Fiado por cobrar"
+          className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
+        >
+          <span className="flex flex-col">
+            <span className="text-etiqueta">Por cobrar</span>
+            <span className="text-sm text-ink-muted tabular">
+              {deudores.data
+                ? `${String(deudores.data.deudores.length)} ${deudores.data.deudores.length === 1 ? 'cliente debe' : 'clientes deben'}`
+                : 'Calculando…'}
+            </span>
           </span>
-        </span>
-        <Amount cents={deudores.data?.total ?? 0} />
-      </section>
+          <Amount cents={deudores.data?.total ?? 0} />
+        </section>
+      )}
 
       <div className="relative">
         <Search
@@ -165,20 +175,22 @@ export function ClientesPage() {
         />
       </div>
 
-      {(!buscar || desactivados) && (
+      {(!buscar || desactivados) && (usaFiado || esDueno) && (
         <div role="group" aria-label="Ver" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Chip
-            activo={!todos && !desactivados}
-            onClick={() => {
-              ver('deben');
-            }}
-          >
-            Deben
-          </Chip>
+          {usaFiado && (
+            <Chip
+              activo={!todos && !desactivados}
+              onClick={() => {
+                ver('deben');
+              }}
+            >
+              Deben
+            </Chip>
+          )}
           <Chip
             activo={todos}
             onClick={() => {
-              ver('todos');
+              ver(usaFiado ? 'todos' : 'deben');
             }}
           >
             Todos
@@ -236,7 +248,7 @@ export function ClientesPage() {
       ) : (
         <ul aria-label="Clientes">
           {filas.map((c) => (
-            <FilaCliente key={c.id} cliente={c} />
+            <FilaCliente key={c.id} cliente={c} conSaldo={usaFiado} />
           ))}
         </ul>
       )}

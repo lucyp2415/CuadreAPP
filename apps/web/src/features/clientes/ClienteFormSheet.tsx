@@ -6,8 +6,9 @@ import {
   crearClienteSchema,
   formatTelefono,
 } from '@cuadre/shared';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Aviso, Button, Input, Sheet } from '../../components/ui';
+import { CampoCumpleanos } from './CampoCumpleanos';
 import { useActualizarCliente, useCrearCliente } from './clientes-api';
 
 interface Props {
@@ -28,6 +29,7 @@ function valoresDe(cliente?: ClienteDatos, nombre = ''): CrearClienteInput {
     email: cliente?.email ?? '',
     direccion: cliente?.direccion ?? '',
     nota: cliente?.nota ?? '',
+    cumpleanos: cliente?.cumpleanos ?? '',
   };
 }
 
@@ -41,6 +43,7 @@ export function ClienteFormSheet({ open, onClose, cliente, nombreInicial, onGuar
   const mutacion = cliente ? actualizar : crear;
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -119,6 +122,17 @@ export function ClienteFormSheet({ open, onClose, cliente, nombreInicial, onGuar
           autoComplete="off"
           error={errors.direccion?.message}
           {...register('direccion')}
+        />
+        <Controller
+          control={control}
+          name="cumpleanos"
+          render={({ field }) => (
+            <CampoCumpleanos
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              error={errors.cumpleanos?.message}
+            />
+          )}
         />
         <Input
           label="Nota (opcional)"

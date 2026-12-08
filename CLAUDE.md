@@ -126,6 +126,10 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Precio especial por línea**: la línea de producto acepta `precioUnit` opcional (dueño y cajero, desde "Cambiar precio" en el carrito). El backend cobra ese y guarda el del catálogo en `VentaItem.precioLista` (`null` si no se cambió); el detalle de la venta lo muestra (no el ticket del cliente). El precio del producto no cambia.
 - **Comisión por rangos** (`RangoComision`: `desde` en centavos + `comisionPct`; `GET/PUT /comisiones/rangos`, solo dueño, PUT reemplaza la tabla y se audita). Iguales para todas. Con rangos, `GET /reportes/vendedores` da `modo: 'RANGOS'`: el total vendido **en el período del reporte** escoge el rango (`porcentajePorRangos`) y ese % va sobre todo lo vendido. Sin rangos, `modo: 'SIN_RANGOS'`: solo lo vendido, comisión 0. Web: Ajustes → Comisión por rangos (`/ajustes/comisiones`).
 - **Gastos solo del dueño (2026-12-06)**: `GastosController` entero es `@Roles('DUENO')` y `/gastos/*` va tras `SoloDueno` (lleva a Movimientos). El cajero no ve gastos en Inicio (ve "Ventas de hoy" en vez del balance), Movimientos (solo ventas, sin filtro de tipo) ni Reportes (sin tarjeta de gastos, balance ni gastos en el gráfico). Cierre de caja sigue mostrando "Gastos en efectivo" porque cuadran el esperado.
+- **Fotos y catálogo (2026-12-07)**: fotos en disco (`FOTOS_DIR`, volumen de Railway en `/data`), servidas en `GET /api/fotos/:nombre`; la web las reduce a JPEG de 1000px antes de subirlas. Catálogo por categoría en `/catalogo` (PDF con jsPDF y enlace público `/c/:token`, `Negocio.catalogoToken`).
+- **Ticket/factura (2026-12-07)**: muestra "Factura #10001", fecha, vendedor/a, método de pago y "Cambios hasta el …" (`Negocio.diasCambio`, 5 por defecto; 0 = no sale; `fechaLimiteCambio()`). `Receipt.tsx` y `imagen-ticket.ts` deben decir lo mismo.
+- **Fiado apagable**: `Negocio.usaFiado` (Ajustes → Ventas). Apagado: `POST /ventas` con FIADO da 409 `FIADO_APAGADO` y la web oculta el método, el filtro, deudores, saldo y abonos (`useUsaFiado()`).
+- **Cumpleaños del cliente**: `Cliente.cumpleanos` como `"MM-DD"` sin año (`cumpleanosSchema`, `formatCumpleanos`).
 - **Ojo**: `pnpm build` borra `apps/api/dist` y tumba el `nest --watch` de `pnpm dev`; reinícialo después.
 
 ## Reglas que no se negocian
@@ -139,7 +143,7 @@ Rutas útiles en desarrollo: web `http://localhost:5173` (`/dev/ui` = catálogo 
 - **Fiado**: método `FIADO` requiere cliente. Saldo = fiados − abonos, siempre derivado (nunca editable).
 - **Anulación**: las ventas no se borran; se anulan con motivo, devuelven inventario, revierten fiado y se auditan.
 - **Caja**: una sola sesión abierta por negocio. Esperado = inicial + ventas efectivo (incluida la parte en efectivo de los pagos combinados) + abonos efectivo − gastos efectivo. Se guarda la diferencia.
-- **Numeración** correlativa de ventas por negocio (`#0001`).
+- **Numeración** correlativa de ventas por negocio. En la BD empieza en 1; en pantalla se le suma `BASE_NUMERO_VENTA` (10 000): la venta 1 se ve `#10001` (siempre con `numeroVenta()`).
 - **Errores API**: `{ statusCode, message, code }`, mensajes en español.
 
 ## UI y diseño (sección 7 de la especificación)

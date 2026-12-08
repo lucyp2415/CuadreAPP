@@ -78,7 +78,7 @@ describe('Gastos', () => {
     const [primero, segundo] = within(lista).getAllByRole('listitem');
     expect(primero).toHaveTextContent('Gasto · Funda de hielo');
     expect(primero).toHaveTextContent('−');
-    expect(segundo).toHaveTextContent('Venta #0001');
+    expect(segundo).toHaveTextContent('Venta #10001');
     expect(segundo).toHaveTextContent('+');
 
     const resumen = screen.getByRole('region', { name: 'Resumen del día' });
@@ -86,7 +86,7 @@ describe('Gastos', () => {
     expect(within(resumen).getByText('500.00')).toBeInTheDocument();
 
     await usuario.click(screen.getByRole('button', { name: 'Gastos' }));
-    expect(within(lista).queryByText('Venta #0001')).not.toBeInTheDocument();
+    expect(within(lista).queryByText('Venta #10001')).not.toBeInTheDocument();
     // Fiado no aplica a gastos.
     expect(screen.queryByRole('button', { name: 'Fiado' })).not.toBeInTheDocument();
     fetch.mockClear();
@@ -144,7 +144,7 @@ describe('Gastos', () => {
 
     const lista = await screen.findByRole('list', { name: 'Movimientos' });
     expect(router.state.location.pathname).toBe('/movimientos');
-    expect(within(lista).getByText('Venta #0001')).toBeInTheDocument();
+    expect(within(lista).getByText('Venta #10001')).toBeInTheDocument();
     expect(within(lista).queryByText('Gasto · Funda de hielo')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Gastos' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Nuevo gasto' })).not.toBeInTheDocument();

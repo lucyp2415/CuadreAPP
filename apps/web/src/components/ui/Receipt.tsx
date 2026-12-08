@@ -1,6 +1,6 @@
-import { formatPorcentaje, formatRD, type MetodoPago } from '@cuadre/shared';
+import { formatPorcentaje, formatRD, type MetodoPago, numeroVenta } from '@cuadre/shared';
 import { cn } from '../../lib/cn';
-import { formatFechaHora } from '../../lib/fechas';
+import { formatFecha, formatFechaHora } from '../../lib/fechas';
 import { CuadreSimbolo } from './CuadreSimbolo';
 
 export interface ReceiptItem {
@@ -34,6 +34,10 @@ export interface ReceiptProps {
   recibido?: number | null;
   devuelta?: number | null;
   cliente?: string | null;
+  /** Quién vendió. */
+  vendedor?: string | null;
+  /** Último día para cambios (`null` = el negocio no da días de cambio). */
+  cambiosHasta?: Date | null;
   /** Venta anulada: el ticket lo dice arriba, en texto (no solo con color). */
   anulada?: boolean;
   className?: string;
@@ -82,12 +86,14 @@ export function Receipt({
   recibido,
   devuelta,
   cliente,
+  vendedor,
+  cambiosHasta,
   anulada = false,
   className,
 }: ReceiptProps) {
   return (
     <article
-      aria-label={`Ticket de la venta #${String(numero).padStart(4, '0')}`}
+      aria-label={`Ticket de la venta ${numeroVenta(numero)}`}
       className={cn(
         'w-full max-w-xs rounded-md border border-line bg-surface-raised p-4 font-mono text-sm text-ink shadow-card',
         className,
@@ -107,8 +113,9 @@ export function Receipt({
         </p>
       )}
       <div className={separador} />
-      <p className="font-bold">Venta #{String(numero).padStart(4, '0')}</p>
-      <p>{formatFechaHora(fecha)}</p>
+      <Linea izquierda="Factura" derecha={numeroVenta(numero)} fuerte />
+      <Linea izquierda="Fecha" derecha={formatFechaHora(fecha)} />
+      {vendedor && <Linea izquierda="Vendedor/a" derecha={vendedor} />}
       {cliente && <Linea izquierda="Cliente" derecha={cliente} />}
       <div className={separador} />
 
@@ -133,7 +140,7 @@ export function Receipt({
       <Linea izquierda="ITBIS" derecha={formatRD(itbis)} />
       <Linea izquierda="Total" derecha={formatRD(total)} fuerte />
       <div className={separador} />
-      <Linea izquierda="Pago" derecha={METODO[metodoPago]} />
+      <Linea izquierda="Método de pago" derecha={METODO[metodoPago]} />
       {metodoPago === 'MIXTO' &&
         pagos.map((p) => (
           <Linea key={p.metodo} izquierda={`  ${METODO[p.metodo]}`} derecha={formatRD(p.monto)} />
@@ -147,6 +154,9 @@ export function Receipt({
       {devuelta != null && <Linea izquierda="Devuelta" derecha={formatRD(devuelta)} />}
 
       <div className={separador} />
+      {cambiosHasta && (
+        <p className="mb-2 text-center font-bold">Cambios hasta el {formatFecha(cambiosHasta)}</p>
+      )}
       <p className="text-center">Gracias por su compra · Hecho con Cuadre</p>
     </article>
   );

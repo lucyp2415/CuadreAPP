@@ -1,6 +1,6 @@
 import { formatPorcentaje, formatRD, numeroVenta } from '@cuadre/shared';
 import type { ReceiptProps } from '../../components/ui';
-import { formatFechaHora } from '../../lib/fechas';
+import { formatFecha, formatFechaHora } from '../../lib/fechas';
 import { nombreMetodo } from './ticket';
 
 /** Ancho del ticket en caracteres (letra mono: todos miden igual). */
@@ -77,8 +77,9 @@ export function lineasTicket(t: Omit<ReceiptProps, 'className'>): LineaTicket[] 
     ...(t.negocio.telefono ? centrado(`Tel. ${t.negocio.telefono}`) : []),
     ...(t.anulada ? centrado('VENTA ANULADA', { fuerte: true, alerta: true }) : []),
     { tipo: 'separador' },
-    { tipo: 'texto', texto: `Venta ${numeroVenta(t.numero)}`, fuerte: true },
-    { tipo: 'texto', texto: formatFechaHora(t.fecha) },
+    ...dosColumnas('Factura', numeroVenta(t.numero), true),
+    ...dosColumnas('Fecha', formatFechaHora(t.fecha)),
+    ...(t.vendedor ? dosColumnas('Vendedor/a', t.vendedor) : []),
     ...(t.cliente ? dosColumnas('Cliente', t.cliente) : []),
     { tipo: 'separador' },
     ...t.items.flatMap((i) =>
@@ -95,7 +96,7 @@ export function lineasTicket(t: Omit<ReceiptProps, 'className'>): LineaTicket[] 
     ...dosColumnas('ITBIS', formatRD(t.itbis)),
     ...dosColumnas('Total', formatRD(t.total), true),
     { tipo: 'separador' },
-    ...dosColumnas('Pago', nombreMetodo(t.metodoPago)),
+    ...dosColumnas('Método de pago', nombreMetodo(t.metodoPago)),
     ...(t.metodoPago === 'MIXTO'
       ? (t.pagos ?? []).flatMap((p) =>
           dosColumnas(`  ${nombreMetodo(p.metodo)}`, formatRD(p.monto)),
@@ -109,6 +110,9 @@ export function lineasTicket(t: Omit<ReceiptProps, 'className'>): LineaTicket[] 
       : []),
     ...(t.devuelta != null ? dosColumnas('Devuelta', formatRD(t.devuelta)) : []),
     { tipo: 'separador' },
+    ...(t.cambiosHasta
+      ? centrado(`Cambios hasta el ${formatFecha(t.cambiosHasta)}`, { fuerte: true })
+      : []),
     ...centrado('Gracias por su compra · Hecho con Cuadre'),
   ];
   return lineas;

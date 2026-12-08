@@ -14,6 +14,8 @@ export const NEGOCIO: NegocioDatos = {
   direccion: null,
   preciosIncluyenItbis: true,
   permitirVentaSinStock: true,
+  diasCambio: 5,
+  usaFiado: true,
 };
 
 export function sesionDe(rol: 'DUENO' | 'CAJERO' = 'DUENO'): SesionRespuesta {

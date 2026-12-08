@@ -1,5 +1,6 @@
 import {
   enlaceWhatsAppA,
+  formatCumpleanos,
   formatRD,
   formatTelefono,
   type MetodoDinero,
@@ -267,6 +268,7 @@ export function ClientePage() {
   const { id = '' } = useParams();
   const esDueno = useSesion((s) => s.usuario?.rol === 'DUENO');
   const negocio = useNegocio().data;
+  const usaFiado = negocio?.usaFiado !== false;
   const estado = useEstadoCuenta(id);
   const desactivar = useDesactivarCliente(id);
   const activar = useActualizarCliente(id);
@@ -329,7 +331,7 @@ export function ClientePage() {
         <div className="flex flex-col gap-3 rounded-md border border-line-strong bg-surface-sunken p-4">
           <p className="flex items-center gap-2 text-cuerpo font-semibold">
             <Badge variant="neutral">Desactivado</Badge>
-            No aparece para fiarle.
+            {usaFiado ? 'No aparece para fiarle.' : 'No aparece al vender.'}
           </p>
           {esDueno && (
             <Button
@@ -353,25 +355,27 @@ export function ClientePage() {
         </div>
       )}
 
-      <section
-        aria-label="Saldo"
-        className="flex flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
-      >
-        <span className="text-etiqueta">
-          {saldo > 0 ? 'Debe' : saldo < 0 ? 'Saldo a favor' : 'Al día: no debe nada'}
-        </span>
-        <Amount cents={Math.abs(saldo)} size="xl" />
-        <dl className="grid grid-cols-2 gap-2 text-sm text-ink-muted">
-          <div>
-            <dt>Fiado</dt>
-            <dd className="tabular">{formatRD(fiado)}</dd>
-          </div>
-          <div>
-            <dt>Abonado</dt>
-            <dd className="tabular">{formatRD(abonado)}</dd>
-          </div>
-        </dl>
-      </section>
+      {usaFiado && (
+        <section
+          aria-label="Saldo"
+          className="flex flex-col gap-3 rounded-lg border border-line bg-surface-raised p-4 shadow-card"
+        >
+          <span className="text-etiqueta">
+            {saldo > 0 ? 'Debe' : saldo < 0 ? 'Saldo a favor' : 'Al día: no debe nada'}
+          </span>
+          <Amount cents={Math.abs(saldo)} size="xl" />
+          <dl className="grid grid-cols-2 gap-2 text-sm text-ink-muted">
+            <div>
+              <dt>Fiado</dt>
+              <dd className="tabular">{formatRD(fiado)}</dd>
+            </div>
+            <div>
+              <dt>Abonado</dt>
+              <dd className="tabular">{formatRD(abonado)}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
 
       <section
         aria-label="Datos de contacto"
@@ -395,6 +399,8 @@ export function ClientePage() {
           </dd>
           <dt className="text-ink-muted">Dirección</dt>
           <dd>{cliente.direccion ?? 'Sin dirección'}</dd>
+          <dt className="text-ink-muted">Cumpleaños</dt>
+          <dd>{cliente.cumpleanos ? formatCumpleanos(cliente.cumpleanos) : 'Sin fecha'}</dd>
           {cliente.nota && (
             <>
               <dt className="text-ink-muted">Nota</dt>
@@ -404,63 +410,67 @@ export function ClientePage() {
         </dl>
       </section>
 
-      <div className="flex flex-col gap-3">
-        {saldo > 0 && (
-          <Button
-            onClick={() => {
-              setAviso(null);
-              setAbonando(true);
-            }}
-          >
-            <HandCoins size={20} strokeWidth={1.75} aria-hidden />
-            Registrar abono
-          </Button>
-        )}
-        {recordatorio ? (
-          <a
-            href={recordatorio}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-line-strong px-4 text-base font-bold text-ink hover:bg-surface-sunken"
-          >
-            <MessageCircle size={20} strokeWidth={1.75} aria-hidden />
-            Recordar por WhatsApp
-          </a>
-        ) : (
-          saldo > 0 &&
-          !cliente.telefono && (
-            <p className="text-sm text-ink-muted">
-              Agrega su teléfono para enviarle un recordatorio por WhatsApp.
-            </p>
-          )
-        )}
-      </div>
+      {usaFiado && (
+        <div className="flex flex-col gap-3">
+          {saldo > 0 && (
+            <Button
+              onClick={() => {
+                setAviso(null);
+                setAbonando(true);
+              }}
+            >
+              <HandCoins size={20} strokeWidth={1.75} aria-hidden />
+              Registrar abono
+            </Button>
+          )}
+          {recordatorio ? (
+            <a
+              href={recordatorio}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-md border border-line-strong px-4 text-base font-bold text-ink hover:bg-surface-sunken"
+            >
+              <MessageCircle size={20} strokeWidth={1.75} aria-hidden />
+              Recordar por WhatsApp
+            </a>
+          ) : (
+            saldo > 0 &&
+            !cliente.telefono && (
+              <p className="text-sm text-ink-muted">
+                Agrega su teléfono para enviarle un recordatorio por WhatsApp.
+              </p>
+            )
+          )}
+        </div>
+      )}
 
-      <section aria-labelledby="titulo-movimientos" className="flex flex-col gap-2">
-        <h2 id="titulo-movimientos" className="text-titulo-2">
-          Estado de cuenta
-        </h2>
-        {movimientos.length === 0 ? (
-          <p className="text-cuerpo text-ink-muted">Todavía no tiene fiados ni abonos.</p>
-        ) : (
-          <ul aria-label="Movimientos del cliente">
-            {[...movimientos].reverse().map((m) => (
-              <FilaMovimiento
-                key={`${m.tipo}-${m.id}`}
-                m={m}
-                onAnular={
-                  esDueno && m.tipo === 'ABONO' && !m.anulado
-                    ? () => {
-                        setAviso(null);
-                        setAnulando({ id: m.id, monto: m.monto });
-                      }
-                    : undefined
-                }
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+      {usaFiado && (
+        <section aria-labelledby="titulo-movimientos" className="flex flex-col gap-2">
+          <h2 id="titulo-movimientos" className="text-titulo-2">
+            Estado de cuenta
+          </h2>
+          {movimientos.length === 0 ? (
+            <p className="text-cuerpo text-ink-muted">Todavía no tiene fiados ni abonos.</p>
+          ) : (
+            <ul aria-label="Movimientos del cliente">
+              {[...movimientos].reverse().map((m) => (
+                <FilaMovimiento
+                  key={`${m.tipo}-${m.id}`}
+                  m={m}
+                  onAnular={
+                    esDueno && m.tipo === 'ABONO' && !m.anulado
+                      ? () => {
+                          setAviso(null);
+                          setAnulando({ id: m.id, monto: m.monto });
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {esDueno && cliente.activo && (
         <Button

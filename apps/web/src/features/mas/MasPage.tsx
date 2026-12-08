@@ -1,6 +1,7 @@
 import { BarChart3, BookOpen, ChevronRight, Settings, Users, Wallet } from 'lucide-react';
 import { Link } from 'react-router';
 import { CuentaActual } from '../auth/CuentaActual';
+import { useUsaFiado } from '../negocio/negocio-api';
 
 /** Menú "Más". */
 const OPCIONES = [
@@ -31,12 +32,22 @@ const OPCIONES = [
   { to: '/ajustes', label: 'Ajustes', detalle: 'Negocio, ITBIS, tema y sesión', icon: Settings },
 ];
 
+/** Sin fiado, la opción de clientes no lo menciona. */
+const CLIENTES_SIN_FIADO = {
+  label: 'Clientes',
+  detalle: 'Clientes frecuentes, cumpleaños y datos de contacto',
+};
+
 export function MasPage() {
+  const usaFiado = useUsaFiado();
+  const opciones = OPCIONES.map((o) =>
+    o.to === '/clientes' && !usaFiado ? { ...o, ...CLIENTES_SIN_FIADO } : o,
+  );
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-titulo-1">Más</h1>
       <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface-raised shadow-card">
-        {OPCIONES.map(({ to, label, detalle, icon: Icono }) => (
+        {opciones.map(({ to, label, detalle, icon: Icono }) => (
           <li key={to}>
             <Link
               to={to}

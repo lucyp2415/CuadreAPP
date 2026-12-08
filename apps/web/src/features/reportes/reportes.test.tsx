@@ -135,7 +135,7 @@ describe('Inicio y reportes', () => {
       '/gastos/nuevo',
     );
     const ultimos = await screen.findByRole('list', { name: 'Últimos movimientos' });
-    expect(within(ultimos).getByText('Venta #0007')).toBeInTheDocument();
+    expect(within(ultimos).getByText('Venta #10007')).toBeInTheDocument();
   });
 
   it('al cajero, Inicio le muestra lo vendido hoy y nada de gastos', async () => {

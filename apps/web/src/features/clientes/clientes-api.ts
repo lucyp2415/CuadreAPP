@@ -33,9 +33,10 @@ export function useClientes(buscar = '', habilitado = true, inactivos = false) {
   });
 }
 
-export function useDeudores() {
+export function useDeudores(habilitado = true) {
   return useQuery({
     queryKey: CLAVES.deudores,
+    enabled: habilitado,
     queryFn: ({ signal }) => api<ListaDeudores>('/fiado/deudores', { signal }),
   });
 }

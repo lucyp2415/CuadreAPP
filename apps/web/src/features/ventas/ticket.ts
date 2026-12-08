@@ -1,4 +1,4 @@
-import type { NegocioDatos, VentaDatos } from '@cuadre/shared';
+import { fechaLimiteCambio, type NegocioDatos, type VentaDatos } from '@cuadre/shared';
 import type { ReceiptProps } from '../../components/ui';
 
 const METODO = {
@@ -33,6 +33,11 @@ export function propsTicket(
     recibido: venta.recibido,
     devuelta: venta.devuelta,
     cliente: venta.cliente?.nombre ?? null,
+    vendedor: venta.vendedor?.nombre ?? null,
+    cambiosHasta:
+      venta.estado === 'ANULADA'
+        ? null
+        : fechaLimiteCambio(new Date(venta.creadaEn), negocio.diasCambio),
     anulada: venta.estado === 'ANULADA',
   };
 }

@@ -1,4 +1,4 @@
-import { type ClienteDatos, formatTelefono } from '@cuadre/shared';
+import { type ClienteDatos, formatCumpleanos, formatTelefono } from '@cuadre/shared';
 
 /**
  * Una celda de CSV. Si empieza con `=`, `+`, `-` o `@`, Excel la toma como fórmula (inyección de
@@ -19,13 +19,14 @@ const BOM = '\uFEFF';
  */
 export function csvClientes(clientes: ClienteDatos[]): string {
   const filas = [
-    ['Nombre', 'Apellido', 'Teléfono', 'Correo', 'Dirección'],
+    ['Nombre', 'Apellido', 'Teléfono', 'Correo', 'Dirección', 'Cumpleaños'],
     ...clientes.map((c) => [
       c.nombre,
       c.apellido,
       c.telefono ? formatTelefono(c.telefono) : null,
       c.email,
       c.direccion,
+      c.cumpleanos ? formatCumpleanos(c.cumpleanos) : null,
     ]),
   ];
   return `${BOM}${filas.map((f) => f.map(celda).join(',')).join('\r\n')}\r\n`;

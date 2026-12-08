@@ -12,7 +12,11 @@ describe('Receipt', () => {
   it('muestra líneas, desglose de ITBIS, efectivo, devuelta y pie', () => {
     render(
       <Receipt
-        negocio={{ nombre: 'Colmado Doña Rosa', rnc: '130-12345-6' }}
+        negocio={{
+          nombre: 'Colmado Doña Rosa',
+          rnc: '130-12345-6',
+          telefono: '+1 (829) 730-2870',
+        }}
         numero={42}
         fecha={new Date('2026-12-03T21:30:00Z')}
         items={[{ cantidad: 2, nombre: 'Refresco', total: 10000 }]}
@@ -22,9 +26,18 @@ describe('Receipt', () => {
         metodoPago="EFECTIVO"
         recibido={20000}
         devuelta={10000}
+        vendedor="María"
+        cambiosHasta={new Date('2026-12-08T21:30:00Z')}
       />,
     );
-    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #0042' });
+    const ticket = screen.getByRole('article', { name: 'Ticket de la venta #10042' });
+
+    // Lo que pide la tienda en la factura: teléfono, número, fecha, método, vendedora y cambios.
+    expect(within(ticket).getByText('Tel. +1 (829) 730-2870')).toBeInTheDocument();
+    expect(within(ticket).getByText('#10042')).toBeInTheDocument();
+    expect(within(ticket).getByText('Método de pago').nextSibling).toHaveTextContent('Efectivo');
+    expect(within(ticket).getByText('María')).toBeInTheDocument();
+    expect(ticket).toHaveTextContent('Cambios hasta el 8 de diciembre de 2026');
 
     expect(within(ticket).getByText('2 × Refresco')).toBeInTheDocument();
     expect(within(ticket).getByText('RD$ 84.75')).toBeInTheDocument();

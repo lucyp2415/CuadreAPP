@@ -10,17 +10,21 @@ const base: ClienteDatos = {
   email: 'rosa@correo.com',
   direccion: 'Calle Duarte #12, Santiago',
   nota: null,
+  cumpleanos: null,
   activo: true,
   saldo: 0,
 };
 
 describe('csvClientes', () => {
   it('arma el CSV para Excel con BOM, encabezados y comillas donde hace falta', () => {
-    const csv = csvClientes([base, { ...base, apellido: null, email: null, telefono: null }]);
+    const csv = csvClientes([
+      { ...base, cumpleanos: '03-14' },
+      { ...base, apellido: null, email: null, telefono: null },
+    ]);
     expect(csv).toBe(
-      '﻿Nombre,Apellido,Teléfono,Correo,Dirección\r\n' +
-        'Rosa,Peña,809-555-0123,rosa@correo.com,"Calle Duarte #12, Santiago"\r\n' +
-        'Rosa,,,,"Calle Duarte #12, Santiago"\r\n',
+      '﻿Nombre,Apellido,Teléfono,Correo,Dirección,Cumpleaños\r\n' +
+        'Rosa,Peña,809-555-0123,rosa@correo.com,"Calle Duarte #12, Santiago",14 de marzo\r\n' +
+        'Rosa,,,,"Calle Duarte #12, Santiago",\r\n',
     );
   });
 

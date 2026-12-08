@@ -33,6 +33,8 @@ function valoresDe(negocio: NegocioDatos): ActualizarNegocioInput {
     direccion: negocio.direccion ?? '',
     preciosIncluyenItbis: negocio.preciosIncluyenItbis,
     permitirVentaSinStock: negocio.permitirVentaSinStock,
+    diasCambio: negocio.diasCambio,
+    usaFiado: negocio.usaFiado,
   };
 }
 
@@ -127,6 +129,32 @@ function FormularioNegocio({
               <Switch
                 label="Vender aunque no haya existencias"
                 hint="El producto se marca como Agotado, pero puedes venderlo."
+                checked={field.value ?? true}
+                onChange={field.onChange}
+                disabled={!puedeEditar}
+              />
+            )}
+          />
+        </Tarjeta>
+
+        <Tarjeta titulo="Ventas">
+          <Input
+            label="Días para cambios"
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={365}
+            hint="El ticket dice hasta qué fecha se puede cambiar lo comprado. Pon 0 para no mostrarlo."
+            error={errors.diasCambio?.message}
+            {...register('diasCambio', { valueAsNumber: true })}
+          />
+          <Controller
+            control={control}
+            name="usaFiado"
+            render={({ field }) => (
+              <Switch
+                label="Vender fiado"
+                hint="Apagado, el fiado y los abonos no aparecen en la app."
                 checked={field.value ?? true}
                 onChange={field.onChange}
                 disabled={!puedeEditar}

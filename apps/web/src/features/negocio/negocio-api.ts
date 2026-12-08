@@ -15,6 +15,11 @@ export function useNegocio() {
   });
 }
 
+/** ¿El negocio usa fiado? Mientras carga se toma el de la sesión; sin dato, sí. */
+export function useUsaFiado(): boolean {
+  return useNegocio().data?.usaFiado !== false;
+}
+
 export function useActualizarNegocio() {
   const queryClient = useQueryClient();
   return useMutation({

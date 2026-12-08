@@ -4,6 +4,7 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { Amount, Aviso, Chip, EmptyState, Encabezado } from '../../components/ui';
 import { useSesion } from '../auth/sesion';
 import { useGastos } from '../gastos/gastos-api';
+import { useUsaFiado } from '../negocio/negocio-api';
 import { FilaGasto, FilaVenta } from './FilasMovimiento';
 import { juntarMovimientos } from './movimientos';
 import { nombreMetodo } from './ticket';
@@ -48,8 +49,10 @@ export function MovimientosPage() {
       ? tipoParam
       : undefined;
   const metodoParam = params.get('metodo');
-  // Los gastos nunca son fiados.
-  const metodo = METODOS.find((m) => m === metodoParam && !(tipo === 'gastos' && m === 'FIADO'));
+  // Los gastos nunca son fiados; sin fiado en el negocio, el filtro tampoco sale.
+  const usaFiado = useUsaFiado();
+  const sinFiado = (m: MetodoPago) => !(m === 'FIADO' && (tipo === 'gastos' || !usaFiado));
+  const metodo = METODOS.find((m) => m === metodoParam && sinFiado(m));
   const aviso = (useLocation().state as { aviso?: string } | null)?.aviso;
 
   const conVentas = tipo !== 'gastos';
@@ -191,7 +194,7 @@ export function MovimientosPage() {
         >
           Todos los métodos
         </Chip>
-        {METODOS.filter((m) => !(tipo === 'gastos' && m === 'FIADO')).map((m) => (
+        {METODOS.filter(sinFiado).map((m) => (
           <Chip
             key={m}
             activo={metodo === m}

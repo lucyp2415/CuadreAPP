@@ -55,6 +55,8 @@ describe('Ajustes', () => {
       direccion: null,
       preciosIncluyenItbis: false,
       permitirVentaSinStock: true,
+      diasCambio: 5,
+      usaFiado: true,
     });
     expect(useSesion.getState().negocio?.preciosIncluyenItbis).toBe(false);
   });
